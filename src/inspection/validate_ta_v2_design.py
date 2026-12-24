@@ -413,14 +413,14 @@ def select_width(policy, residual, delta, lo, hi):
     mutations of the declared policy (symmetric average, raw-delta side)
     flow through here so their behaviour differs and the fixtures catch it.
     """
+    if residual == 0:
+        return lo, True
     if policy == "symmetric_average":
         return (None if lo is None or hi is None else (lo + hi) / 2.0), False
     if policy == "directional_by_delta_sign":
         reference = delta
     else:
         reference = residual
-    if reference is not None and reference == 0:
-        return None, True
     if reference is None:
         return None, False
     return (lo if reference > 0 else hi), False
@@ -442,21 +442,18 @@ def directional_scale(residual, delta, lo, hi, cig, sys_sigma, guards, policy):
         if zero_residual:
             if lo is None or hi is None or lo <= 0 or hi <= 0:
                 return None, "degenerate_quantile_width", "degenerate_quantile_width"
-            width = 0.0
         elif width is None or width <= 0 or not math.isfinite(width):
             return None, "degenerate_quantile_width", "degenerate_quantile_width"
-    elif zero_residual:
-        width = 0.0 if width is None else width
     if residual is None or cig is None or sys_sigma is None:
         return None, "unsupported_scale", "scale_component_unavailable"
     if not all(finite_number(value) for value in (residual, width, cig, sys_sigma)):
         return None, "invalid_or_unsupported", "nonfinite_scale_component"
     if cig < 0 or sys_sigma < 0:
         return None, "invalid_or_unsupported", "negative_scale_component"
-    scale = math.sqrt(width * width + cig * cig + sys_sigma * sys_sigma)
+    scale = math.hypot(width, cig, sys_sigma)
     if not math.isfinite(scale):
         return None, "invalid_or_unsupported", "nonfinite_combined_scale"
-    if "combined_scale_guard" in guards and scale < 1.0e-12:
+    if scale == 0:
         return None, "zero_combined_scale", "zero_combined_scale"
     return scale, "point_valid", "none"
 

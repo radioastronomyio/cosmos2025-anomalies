@@ -56,7 +56,6 @@ declared_constants:
   - {name: cigale_log_error_relative_domain, value: 0.3, kind: declared_domain}
   - {name: sfr_floor_k, value: 1.0, kind: declared_domain}
   - {name: center_min_cell_support, value: 200, kind: declared_domain}
-  - {name: score_zero_combined_scale_guard, value: 1.0e-12, kind: declared_domain}
   - {name: sigma_sys_solve_tolerance, value: 1.0e-10, kind: declared_domain}
   - {name: sigma_sys_max_iterations, value: 200, kind: declared_domain}
   - {name: sigma_sys_search_upper_dex, value: 10.0, kind: declared_domain}
@@ -338,8 +337,8 @@ scales:
         residual (LePhare above its expected value) uses the lower
         half-width, a negative residual uses the upper, and an exactly zero
         residual gives score zero only after population, point and
-        uncertainty validity are established. For zero residual both widths
-        must be strictly positive; otherwise the state is
+        uncertainty validity are established. At zero use the lower half-width
+        after both widths are confirmed finite and strictly positive; otherwise the state is
         degenerate_quantile_width and the score is NULL. For a nonzero
         residual the selected width must be strictly positive; an unselected
         zero width is allowed while complete quantile ordering holds.
@@ -372,7 +371,7 @@ scales:
         acceptance: "one established root at sigma_sys_interval_tolerance resolution and |g(sigma) - 1| <= sigma_sys_solve_tolerance"
         proposal_status: proposed_not_adopted, closed by TA2-Q02; no real-data fit occurs in this unit
     combined_formula: "sqrt(w_selected^2 + sigma_mass_cig_dex^2 + sigma_sys_mass_dex^2) where w_selected is the side-selected half-width"
-    zero_scale_guard: "combined scale < 1.0e-12 -> score state invalid_or_unsupported, reason zero_combined_scale"
+    zero_scale_guard: "exactly zero combined scale -> score state zero_combined_scale, reason zero_combined_scale"
   sfr_scale:
     width_selection:
       policy: directional_by_residual_sign

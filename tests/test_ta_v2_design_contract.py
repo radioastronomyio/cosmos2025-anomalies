@@ -791,3 +791,64 @@ def test_nonfinite_native_ssfr_does_not_gate_component_view(finite_case):
     outputs = evaluate_case(contract, case, scenarios)
     assert outputs["ctx_lp_ssfr_nonadditivity_dex"] is None
     assert outputs["ssfr_inst_state"] == outputs["ssfr_100_state"] == "point_valid"
+
+
+def test_zero_residual_with_positive_widths_scores_zero_in_both_joint_paths(finite_case):
+    from src.inspection.validate_ta_v2_design import evaluate_case
+
+    contract, original, original_scenarios = finite_case
+    record = dict(original["record"])
+    record.update({
+        "lephare.mass_med": 0, "lephare.mass_l68": -.05, "lephare.mass_u68": .3,
+        "cigale.mass": 1, "cigale.mass_err": 0,
+        "lephare.sfr_med": .5, "lephare.sfr_l68": .25, "lephare.sfr_u68": .75,
+        "cigale.sfr_inst": 1, "cigale.sfr_inst_err": 0,
+        "cigale.sfr_100myr": 1, "cigale.sfr_100myr_err": 0,
+    })
+    case = dict(original, record=record)
+    model = {
+        "z_bin_edges": [0, 1], "mag_bin_edges": [0, 40], "cells": {}, "z_only": {},
+        "global": {"state": "ok", "n": 200, "C": [[2, .5], [.5, 2]], "R": [[1, .25], [.25, 1]]},
+    }
+    scenarios = dict(original_scenarios)
+    scenarios["SYNTH-S0"] = dict(scenarios["SYNTH-S0"], constant_value_inst=0, constant_value_100=0)
+    scenarios[case["scenario"]] = {
+        "model_kind": "C0-constant", "constant_value": 0,
+        "sigma_sys_mass_dex": 0, "sigma_sys_sfr_inst_dex": 0, "sigma_sys_sfr_100_dex": 0,
+        "_joint_models": {"inst": model, "100": model},
+    }
+    outcomes = evaluate_case(contract, case, scenarios)
+    assert outcomes["score_mass_state"] == "point_valid"
+    assert outcomes["score_mass"] == 0
+    for time in ("inst", "100"):
+        assert outcomes[f"score_joint_{time}_state"] == "point_valid"
+        assert outcomes[f"score_joint_{time}"] == pytest.approx(2 / (1 - .25**2)**.5)
+
+
+@pytest.mark.parametrize(
+    ("r", "lo", "hi", "width"),
+    [(0, .05, .30, .05), (1, .05, .30, .05), (-1, .05, .30, .30),
+     (0, 1e-200, 2e-200, 1e-200), (1e-200, 1e-200, 2e-200, 1e-200)],
+)
+def test_directional_scale_preserves_positive_widths(r, lo, hi, width):
+    from src.inspection.validate_ta_v2_design import directional_scale
+
+    assert directional_scale(r, r, lo, hi, 0, 0,
+                             ["directional_width", "combined_scale_guard"],
+                             "directional_by_residual_sign") == (width, "point_valid", "none")
+
+
+@pytest.mark.parametrize(
+    ("width", "reason"),
+    [(None, "degenerate_quantile_width"), (0, "degenerate_quantile_width"),
+     (-.1, "degenerate_quantile_width"), (float("inf"), "nonfinite_quantile_width")],
+)
+def test_zero_residual_does_not_bypass_width_guards(width, reason):
+    from src.inspection.validate_ta_v2_design import evaluate_directional_score
+
+    score, state, observed = evaluate_directional_score(
+        0, 0, .05, width, 0, 0, ["directional_width"], "directional_by_residual_sign",
+    )
+    assert score is None
+    assert state != "point_valid"
+    assert observed == reason

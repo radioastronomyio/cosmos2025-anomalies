@@ -88,3 +88,16 @@ the two independent SFR populations. Invalid systematic terms produce
 NULL and an explicit reason. The native sSFR guard preserves the component
 view. The focused suite passed 82 tests (90 deselected), including the
 existing invalid-scale/raw-distance and relative-error boundary controls.
+
+### A2.3 — exact zero residual (G4)
+
+A2.2 commit `1dcd76e15f414d7ed445a4b0dce1d89b8497067e`.
+With widths 0.05/0.30 dex and zero error and systematics, the baseline
+returned NULL with `zero_combined_scale` in the marginal path and raised
+`ZeroDivisionError` in the joint path. The repair uses the lower positive
+width and a stable norm, returns marginal 0, and returns
+2.065591117977289 for both joint timescales with the test correlation
+of 0.25 and standardized components (0, 2). This matches the independent
+quadratic-form result. A scratch zero-width mutant fails the marginal
+oracle. Focused checks passed 23 tests (159 deselected), including sign,
+invalid widths and a valid 1e-200 scale.

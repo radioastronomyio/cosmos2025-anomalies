@@ -140,7 +140,8 @@ contract emits **directional half-widths** (`med - l68` and `u68 - med`)
 and the width entering a normalized score is selected by the sign of the
 conditionally centered residual (P2R-06a decision 2): a positive residual
 uses the lower half-width, a negative residual the upper, and an exactly
-zero residual gives score zero only after population, point and
+zero residual takes the lower width after both widths are finite and
+positive. It gives score zero only after population, point and
 uncertainty validity are established (both widths strictly positive,
 else `degenerate_quantile_width`). Symmetrizing to `(u68 - l68)/2`
 discards direction and is a caught mutation. The first-order CIGALE dex
