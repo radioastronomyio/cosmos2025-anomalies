@@ -170,3 +170,22 @@ dollar signs, parentheses, semicolons and quotes as argv from a non-root
 directory, and reproduced the explicit NONE mutation selection. Original
 and committed output bytes remained unchanged. Six replay tests passed,
 with 246 deselected.
+
+### A2.8 — complete replay comparison (G6)
+
+A2.7 commit `ee9f5d8c3e3c9f2b64231912236948f66f630ce4`.
+Fresh replay of the reviewed producer and frozen inputs returned 71/71
+cases, 5/5 fit requests, 3/3 solve checks and 34/34 caught mutations.
+Every saved field matched after removing only generation time. The
+old test's assertions individually passed a replay with mutation
+`caught=false`, floor value 999, and correlation -0.75. The repaired
+full-payload comparison rejects all three individually, plus fit
+disposition, kernel, covariance, model support, case description and a
+new semantic category. All nine controls leave summary counts untouched.
+
+Fresh default and full custom-input results reproduced with redirected
+output, including 34 caught mutations. The adapter also rejected changed
+input bytes, missing or conflicting relocated inputs and a missing local
+interpreter. Original and executed argv are retained in scratch. Tests
+passed 14 cases (250 deselected) in this checkpoint. The committed-record
+replay test runs against the final identity and evidence at A2.10.

@@ -439,37 +439,12 @@ class TestA16PartitionAndIdentity:
         assert execution["script_repo_relative"] == "src/inspection/validate_ta_v2_design.py"
         assert "docs/src" not in results["command"]
 
-    def test_recorded_command_reexecutes_semantically(self, results, tmp_path):
-        """The recorded argv re-executes into a scratch file with the same results.
+    def test_recorded_command_reexecutes_semantically(self, clean_run, tmp_path):
+        _, output = clean_run
+        replay_evidence(output, tmp_path)
 
-        Compares exit code, case/mutation outcomes, input hashes and the
-        semantic payload; excludes generation time and the output-path
-        difference. The argv is parsed as recorded JSON, never as shell text.
-        """
-        scratch_out = tmp_path / "reproduction.json"
-        argv = [results["execution"]["interpreter"]] + list(results["execution"]["argv"])
-        proc = subprocess.run(argv + ["--results", str(scratch_out)],
-                               capture_output=True, text=True, cwd=REPO_ROOT)
-        assert proc.returncode == results["exit_code"]
-        replay = json.loads(scratch_out.read_text())
-        assert replay["contract_sha256"] == results["contract_sha256"]
-        assert replay["fixtures_sha256"] == results["fixtures_sha256"]
-        assert replay["identity_sha256"] == results["identity_sha256"]
-        assert replay["summary"]["cases_passed"] == results["summary"]["cases_passed"]
-        assert replay["summary"]["mutations_caught"] == results["summary"]["mutations_caught"]
-        assert replay["failures"] == results["failures"]
-        assert [c["pass"] for c in replay["cases"]] == [c["pass"] for c in results["cases"]]
-        assert [c["observed"] for c in replay["cases"]] == [c["observed"] for c in results["cases"]]
-
-    def test_committed_results_bytes_unchanged_by_reproduction(self, tmp_path):
-        """Reproductions redirect output; the committed results file stays byte-identical."""
-        before = RESULTS.read_bytes()
-        proc = subprocess.run(
-            [sys.executable, str(VALIDATOR), "--results", str(tmp_path / "out.json")],
-            capture_output=True, text=True, cwd=REPO_ROOT,
-        )
-        assert proc.returncode == 0
-        assert RESULTS.read_bytes() == before
+    def test_committed_record_reexecutes_semantically(self, tmp_path):
+        replay_evidence(RESULTS, tmp_path)
 
     def test_non_root_working_directory_resolves_identities(self, tmp_path):
         proc = subprocess.run(
@@ -1083,12 +1058,7 @@ def test_recorded_argv_preserves_three_selected_inputs_and_mutation(tmp_path):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         assert replayed[f"{name}_sha256"] == result[f"{name}_sha256"] == digest
     assert replayed["cases"][0]["description"].endswith("[explicit replay input]")
-    for payload in (result, replayed):
-        payload.pop("generated_at")
-        payload.pop("command")
-        payload["execution"]["output_path"] = "<scratch>"
-        payload["execution"].pop("command_shell_safe")
-    assert replayed == result
+    assert_full_replay_matches(result, replayed)
     assert original.read_bytes() == original_bytes
     assert RESULTS.read_bytes() == committed
 
@@ -1109,3 +1079,170 @@ def test_dropping_one_selected_input_changes_replay_hash(tmp_path, dropped_input
     assert proc.returncode == 0, proc.stdout + proc.stderr
     observed = json.loads(replay.read_text())
     assert observed[f"{dropped_input}_sha256"] != saved[f"{dropped_input}_sha256"]
+
+
+def replay_invocation(payload, output):
+    """Resolve the recorded argv deterministically and verify selected file bytes."""
+    import hashlib
+    import os
+    import shlex
+
+    execution = payload["execution"]
+    original_root = Path(execution["repository_root"])
+    recorded_interpreter = Path(execution["interpreter"])
+    recorded_output = Path(execution["output_path"])
+    assert all(p.is_absolute() for p in (original_root, recorded_interpreter, recorded_output))
+    argv = list(execution["argv"])
+    relative_script = VALIDATOR.relative_to(REPO_ROOT)
+    assert execution["script_repo_relative"] == str(relative_script)
+    assert len(argv) in (7, 9) and argv[0] == str(original_root / relative_script)
+    assert argv[1:7:2] == ["--contract", "--fixtures", "--identity"]
+    if len(argv) == 9:
+        assert argv[7:] == ["--mutation", payload["mode"]]
+    else:
+        assert payload["mode"] == "full"
+    recorded = [str(recorded_interpreter), *argv, "--results", str(recorded_output)]
+    assert execution["command_shell_safe"] == payload["command"] == shlex.join(recorded)
+    relocated = original_root != REPO_ROOT
+    interpreter = Path(sys.executable) if relocated else recorded_interpreter
+    assert interpreter.is_file() and os.access(interpreter, os.X_OK), f"missing interpreter {interpreter}"
+    argv[0] = str(VALIDATOR)
+    for index, name in [(2, "contract"), (4, "fixtures"), (6, "identity")]:
+        original = Path(argv[index])
+        assert original.is_absolute() and ".." not in original.parts
+        selected = original
+        if relocated and original.is_relative_to(original_root):
+            selected = REPO_ROOT / original.relative_to(original_root)
+            assert selected.resolve().is_relative_to(REPO_ROOT), f"ambiguous relocation for {name}"
+        assert selected.is_file(), f"missing selected {name}: {selected}"
+        digest = hashlib.sha256(selected.read_bytes()).hexdigest()
+        if selected != original and original.is_file():
+            assert hashlib.sha256(original.read_bytes()).hexdigest() == digest, f"ambiguous relocation for {name}"
+        assert digest == payload[f"{name}_sha256"], f"selected {name} bytes changed"
+        argv[index] = str(selected)
+    return recorded, [str(interpreter), *argv, "--results", str(output)]
+
+
+def assert_full_replay_matches(original, replayed):
+    """Normalize only generation time and verified paths; compare all other fields."""
+    import copy
+    import shlex
+
+    def normalized(payload):
+        copy_payload = copy.deepcopy(payload)
+        execution = copy_payload["execution"]
+        _, replay = replay_invocation(payload, Path("<output>"))
+        execution["interpreter"] = replay[0]
+        execution["argv"] = replay[1:-2]
+        execution["repository_root"] = str(REPO_ROOT)
+        execution["output_path"] = replay[-1]
+        execution["command_shell_safe"] = copy_payload["command"] = shlex.join(replay)
+        copy_payload.pop("generated_at")
+        return copy_payload
+
+    left, right = normalized(original), normalized(replayed)
+    differences = [key for key in sorted(left.keys() | right.keys())
+                   if json.dumps(left.get(key), sort_keys=True) != json.dumps(right.get(key), sort_keys=True)
+                   or (key in left) != (key in right)]
+    assert not differences, f"semantic replay differs in {differences}"
+
+
+def replay_evidence(path, directory):
+    """Use argv from the saved result and retain recorded and executed invocations."""
+    before = path.read_bytes()
+    committed_before = RESULTS.read_bytes()
+    saved = json.loads(before)
+    output = directory / "replay-evidence.json"
+    assert not output.exists()
+    recorded, executed = replay_invocation(saved, output)
+    invocation = {"recorded": recorded, "executed": executed, "cwd": str(directory)}
+    (directory / "replay-invocations.json").write_text(json.dumps(invocation, indent=2) + "\n")
+    proc = subprocess.run(executed, capture_output=True, text=True, cwd=directory)
+    assert proc.returncode == saved["exit_code"], proc.stdout + proc.stderr
+    replayed = json.loads(output.read_text())
+    assert_full_replay_matches(saved, replayed)
+    assert path.read_bytes() == before
+    assert RESULTS.read_bytes() == committed_before
+    return saved, replayed
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("mutations", "M1_swap_representation", "caught"), False),
+        (("fit_requests", 0, "observed"), ["corrupted disposition"]),
+        (("sigma_sys_solve_checks", 0, "observed", "value"), 999),
+        (("joint_kernel_checks", 0, "observed"), [999]),
+        (("joint_fit_checks", 0, "observed", "rho_raw"), -.75),
+        (("joint_fit_checks", 0, "observed", "C", 0, 0), 999),
+        (("joint_models", 0, "covariance", "global", "n"), 999),
+        (("cases", 0, "description"), "corrupted case description"),
+        (("new_semantic_category",), {"unexpected": True}),
+    ],
+)
+def test_complete_comparison_rejects_individual_corruptions(results, path, value):
+    import copy
+
+    corrupted = copy.deepcopy(results)
+    target = corrupted
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    with pytest.raises(AssertionError, match=path[0]):
+        assert_full_replay_matches(results, corrupted)
+
+
+def test_full_custom_input_evidence_replays(tmp_path):
+    selected = custom_replay_inputs(tmp_path / "custom $(); 'paths'")
+    options = [piece for name, path in selected.items() for piece in (f"--{name}", str(path))]
+    original = run_validator(*options, tmp_path=tmp_path)
+    assert original.returncode == 0, original.stdout + original.stderr
+    saved, _ = replay_evidence(tmp_path / "results.json", tmp_path)
+    assert saved["summary"]["mutations_caught"] == len(MUTATIONS)
+    assert saved["cases"][0]["description"].endswith("[explicit replay input]")
+    selected["fixtures"].write_text(selected["fixtures"].read_text() + "\n")
+    with pytest.raises(AssertionError, match="selected fixtures bytes changed"):
+        replay_invocation(saved, tmp_path / "never-written.json")
+
+
+def test_evidence_relocation_normalizes_only_verified_paths(results, tmp_path):
+    import copy
+    import shlex
+
+    relocated = copy.deepcopy(results)
+    execution = relocated["execution"]
+    old_root = tmp_path / "old-checkout"
+    execution["repository_root"] = str(old_root)
+    for index in (0, 2, 4, 6):
+        execution["argv"][index] = str(old_root / Path(execution["argv"][index]).relative_to(REPO_ROOT))
+    execution["interpreter"] = "/original/venv/bin/python"
+    execution["output_path"] = str(old_root / "old-output.json")
+
+    def render():
+        command = shlex.join([execution["interpreter"], *execution["argv"], "--results", execution["output_path"]])
+        execution["command_shell_safe"] = relocated["command"] = command
+
+    render()
+    assert_full_replay_matches(results, relocated)
+    wrong_fixtures = Path(execution["argv"][4])
+    wrong_fixtures.parent.mkdir(parents=True)
+    wrong_fixtures.write_text("different bytes under the original path")
+    with pytest.raises(AssertionError, match="ambiguous relocation for fixtures"):
+        assert_full_replay_matches(results, relocated)
+    execution["argv"][4] = str(old_root / "missing-fixtures.json")
+    render()
+    with pytest.raises(AssertionError, match="missing selected fixtures"):
+        assert_full_replay_matches(results, relocated)
+
+
+def test_missing_recorded_local_interpreter_fails(results, tmp_path):
+    import copy
+    import shlex
+
+    bad = copy.deepcopy(results)
+    execution = bad["execution"]
+    execution["interpreter"] = str(tmp_path / "missing-python")
+    command = shlex.join([execution["interpreter"], *execution["argv"], "--results", execution["output_path"]])
+    execution["command_shell_safe"] = bad["command"] = command
+    with pytest.raises(AssertionError, match="missing interpreter"):
+        replay_invocation(bad, tmp_path / "never-written.json")

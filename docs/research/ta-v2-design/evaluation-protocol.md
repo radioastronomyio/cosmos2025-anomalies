@@ -227,3 +227,25 @@ No production calibration, database installation, candidate list, release,
 or upstream contact occurs under this protocol; each is a separate named
 approval. Nothing in this protocol authorizes treating a spec-z as mass
 truth or pooling POP-SPECZ-SEPARATE into primary fitting.
+
+### Replaying the validator evidence
+
+The results record contains the interpreter, resolved input argv, and
+output destination. The displayed command is a shell-safe rendering of
+that invocation. The tests execute the argv array directly, write to a
+new output, and save both the recorded and executed invocations.
+
+On the recording host the replay replaces only the result destination.
+On a relocated checkout the test adapter maps only repository-root paths
+to the same relative paths in the local checkout. It checks every input
+digest and rejects a missing file or conflicting bytes at the original
+path. It uses the local test interpreter for relocation. Inputs outside
+the repository retain their exact recorded paths. Authorizing archive and
+evidence identities still resolve against the validator's repository root.
+
+Comparison includes the complete results payload. Only the generation
+timestamp and the verified interpreter, script, repository, selected
+input and output path representations can vary. The equivalent command
+rendering follows those path changes. Case descriptions, fit and floor
+dispositions, model matrices, support counts, identity hashes, kernel
+results and mutation records are compared along with any new categories.
