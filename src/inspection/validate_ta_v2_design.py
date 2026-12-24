@@ -2315,7 +2315,7 @@ def build_arg_parser():
     parser.add_argument("--contract", default=str(DEFAULT_CONTRACT))
     parser.add_argument("--fixtures", default=str(DEFAULT_FIXTURES))
     parser.add_argument("--identity", default=str(DEFAULT_IDENTITY))
-    parser.add_argument("--results", default=str(DEFAULT_RESULTS))
+    parser.add_argument("--results", help="output path; full runs default to the committed results path")
     parser.add_argument(
         "--mutation",
         default=None,
@@ -2329,7 +2329,10 @@ def main(argv=None):
     """Validate, write results, and exit 0 on a complete pass."""
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    contract_path, fixtures_path, identity_path = Path(args.contract), Path(args.fixtures), Path(args.identity)
+    contract_path, fixtures_path, identity_path = (
+        Path(value).resolve() for value in (args.contract, args.fixtures, args.identity)
+    )
+    results_path = Path(args.results).resolve() if args.results else DEFAULT_RESULTS
     contract = yaml.safe_load(contract_path.read_text())
     fixtures = json.loads(fixtures_path.read_text())
     identity = json.loads(identity_path.read_text())
@@ -2376,35 +2379,38 @@ def main(argv=None):
                 print(f"  reason: {failure}")
             if not failures:
                 print("  no invariant failed (mutation not caught)")
-            return exit_code
+            if args.results is None:
+                return exit_code
 
-    (failures, case_results, fit_results, solve_results, math_results,
-     demo_results, kernel_results, joint_fit_check_results,
-     joint_fit_request_results, joint_model_results) = run_validation(
-        contract, fixtures, identity, (contract_path, fixtures_path, identity_path)
-    )
-    exit_code = 1 if failures else 0
+    if args.mutation is None:
+        (failures, case_results, fit_results, solve_results, math_results,
+         demo_results, kernel_results, joint_fit_check_results,
+         joint_fit_request_results, joint_model_results) = run_validation(
+            contract, fixtures, identity, (contract_path, fixtures_path, identity_path)
+        )
+        exit_code = int(bool(failures) or not all(m["caught"] for m in mutation_records.values()))
     caught = [m["caught"] for m in mutation_records.values()]
-    if not all(caught):
-        exit_code = 1
+    interpreter = sys.executable
+    resolved_argv = [
+        str(Path(__file__).resolve()), "--contract", str(contract_path),
+        "--fixtures", str(fixtures_path), "--identity", str(identity_path),
+    ]
+    if args.mutation is not None:
+        resolved_argv += ["--mutation", args.mutation]
+    command = shlex.join([interpreter, *resolved_argv, "--results", str(results_path)])
 
     results = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "execution": {
-            "interpreter": sys.executable,
-            "argv": [str(Path(__file__).resolve())]
-            + (["--mutation", str(args.mutation)] if args.mutation else []),
+            "interpreter": interpreter,
+            "argv": resolved_argv,
+            "output_path": str(results_path),
+            "repository_root": str(REPO_ROOT),
             "script_repo_relative": "src/inspection/validate_ta_v2_design.py",
-            "script_resolved_from": "repository root (REPO_ROOT derived from this file); paths never depend on the working directory",
-            "command_shell_safe": " ".join(
-                [shlex.quote(sys.executable), "src/inspection/validate_ta_v2_design.py"]
-                + ([shlex.quote("--mutation"), shlex.quote(str(args.mutation))] if args.mutation else [])
-            ),
+            "script_resolved_from": "repository root (REPO_ROOT derived from this file); identities never depend on the working directory",
+            "command_shell_safe": command,
         },
-        "command": " ".join(
-            [shlex.quote(sys.executable), "src/inspection/validate_ta_v2_design.py"]
-            + ([shlex.quote("--mutation"), shlex.quote(str(args.mutation))] if args.mutation else [])
-        ),
+        "command": command,
         "mode": args.mutation or "full",
         "validator": "src/inspection/validate_ta_v2_design.py",
         "contract_sha256": hashlib.sha256(contract_path.read_bytes()).hexdigest(),
@@ -2435,7 +2441,6 @@ def main(argv=None):
         "mutations": mutation_records,
         "failures": sorted(set(failures)),
     }
-    results_path = Path(args.results)
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(json.dumps(results, indent=2) + "\n")
     print(f"cases {results['summary']['cases_passed']}/{results['summary']['cases_total']} passed; "

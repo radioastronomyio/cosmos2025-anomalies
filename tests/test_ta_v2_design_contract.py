@@ -1041,3 +1041,71 @@ def test_joint_support_and_fallback_are_independent(finite_case, monkeypatch):
         assert outcome[f"score_joint_{unsupported_time}"] is None
         assert outcome[f"score_joint_{unsupported_time}_support_count"] == 0
         scenario["_joint_models"] = {"inst": raw_only, "100": mixed}
+
+
+def custom_replay_inputs(directory):
+    """Give each selected input a benign discriminator in a shell-sensitive path."""
+    directory.mkdir()
+    selected = {name: directory / original.name
+                for name, original in [("contract", CONTRACT), ("fixtures", FIXTURES), ("identity", IDENTITY)]}
+    selected["contract"].write_text(CONTRACT.read_text() + "\n# explicit replay input\n")
+    fixtures = json.loads(FIXTURES.read_text())
+    fixtures["cases"][0]["description"] += " [explicit replay input]"
+    selected["fixtures"].write_text(json.dumps(fixtures))
+    identity = json.loads(IDENTITY.read_text())
+    identity["identity_handling"] += " Explicit replay input."
+    selected["identity"].write_text(json.dumps(identity))
+    return selected
+
+
+def test_recorded_argv_preserves_three_selected_inputs_and_mutation(tmp_path):
+    import hashlib
+    import shlex
+
+    selected = custom_replay_inputs(tmp_path / "selected $(); 'inputs'")
+    original, replay = tmp_path / "original.json", tmp_path / "replay.json"
+    committed = RESULTS.read_bytes()
+    options = [piece for name, path in selected.items() for piece in (f"--{name}", str(path))]
+    proc = subprocess.run([sys.executable, str(VALIDATOR), *options, "--mutation", "NONE",
+                           "--results", str(original)], capture_output=True, text=True, cwd=tmp_path)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    original_bytes = original.read_bytes()
+    result = json.loads(original_bytes)
+    recorded = result["execution"]
+    argv = [recorded["interpreter"], *recorded["argv"]]
+    assert argv == [sys.executable, str(VALIDATOR), *options, "--mutation", "NONE"]
+    assert recorded["output_path"] == str(original)
+    assert shlex.split(recorded["command_shell_safe"]) == [*argv, "--results", str(original)]
+    proc = subprocess.run([*argv, "--results", str(replay)], capture_output=True, text=True, cwd=tmp_path)
+    assert proc.returncode == result["exit_code"], proc.stdout + proc.stderr
+    replayed = json.loads(replay.read_bytes())
+    for name, path in selected.items():
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert replayed[f"{name}_sha256"] == result[f"{name}_sha256"] == digest
+    assert replayed["cases"][0]["description"].endswith("[explicit replay input]")
+    for payload in (result, replayed):
+        payload.pop("generated_at")
+        payload.pop("command")
+        payload["execution"]["output_path"] = "<scratch>"
+        payload["execution"].pop("command_shell_safe")
+    assert replayed == result
+    assert original.read_bytes() == original_bytes
+    assert RESULTS.read_bytes() == committed
+
+
+@pytest.mark.parametrize("dropped_input", ["contract", "fixtures", "identity"])
+def test_dropping_one_selected_input_changes_replay_hash(tmp_path, dropped_input):
+    selected = custom_replay_inputs(tmp_path / "selected")
+    options = [piece for name, path in selected.items() for piece in (f"--{name}", str(path))]
+    original = run_validator(*options, "--mutation", "NONE", tmp_path=tmp_path)
+    assert original.returncode == 0, original.stdout + original.stderr
+    saved = json.loads((tmp_path / "results.json").read_text())
+    argv = list(saved["execution"]["argv"])
+    index = argv.index(f"--{dropped_input}")
+    del argv[index:index + 2]
+    replay = tmp_path / "dropped-input.json"
+    proc = subprocess.run([saved["execution"]["interpreter"], *argv, "--results", str(replay)],
+                          capture_output=True, text=True, cwd=tmp_path)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    observed = json.loads(replay.read_text())
+    assert observed[f"{dropped_input}_sha256"] != saved[f"{dropped_input}_sha256"]

@@ -153,3 +153,20 @@ policy, support and fitted matrices. Scoring used frozen matrices with
 the estimator disabled. The 78 focused tests (170 deselected) include
 all ten assignment controls at each C/R timescale boundary and the
 existing marginal controls.
+
+### A2.7 — selected inputs in replay argv (G5)
+
+A2.6 commit `1406f0636d95c5a31ad0e7b1479c5820c8cbd01c`.
+A fresh baseline custom-input run and its recorded replay both exited 0
+but the replay substituted defaults on all three inputs and lost the
+fixture description discriminator. The selected vs replayed SHA-256
+prefixes were contract 6dc1eb79 vs 2f0f4368, fixtures 0a894467 vs
+6aa27143, and identity 2459f762 vs 6b788ce9. On repair, all three
+custom input hashes match their replay and the selected bytes
+(contract 07c1618d, fixtures 5434afb2, identity 2459f762).
+The fixture description persists. Removing each recorded selector
+changes its corresponding digest. Tests passed paths containing spaces,
+dollar signs, parentheses, semicolons and quotes as argv from a non-root
+directory, and reproduced the explicit NONE mutation selection. Original
+and committed output bytes remained unchanged. Six replay tests passed,
+with 246 deselected.
