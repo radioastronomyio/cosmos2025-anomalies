@@ -2201,6 +2201,112 @@
   },
   "sigma_sys_solve_checks": [
     {
+      "id": "SOLVE-4",
+      "synthetic_development": true,
+      "description": "Heterogeneous scales give roots near 0.0454198138 and 1.3316599157 dex.",
+      "residuals": [
+        0.1,
+        1.001,
+        2.97
+      ],
+      "scales": [
+        0.01,
+        0.1,
+        0.3
+      ],
+      "expect": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      }
+    },
+    {
+      "id": "SOLVE-5",
+      "synthetic_development": true,
+      "description": "Median-zero residuals still give two roots near 0.0332177936 and 0.1755990886 dex.",
+      "residuals": [
+        -0.026,
+        0.026,
+        1,
+        0.661,
+        -0.245,
+        -0.19
+      ],
+      "scales": [
+        0.043,
+        0.825,
+        0.017,
+        0.021,
+        0.23,
+        0.254
+      ],
+      "expect": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      }
+    },
+    {
+      "id": "SOLVE-6",
+      "synthetic_development": true,
+      "description": "Initial equal ratios have zero MAD, followed by two crossings.",
+      "residuals": [
+        0.1,
+        1,
+        3
+      ],
+      "scales": [
+        0.01,
+        0.1,
+        0.3
+      ],
+      "expect": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      }
+    },
+    {
+      "id": "SOLVE-7",
+      "synthetic_development": true,
+      "description": "A zero boundary root and a later crossing are ambiguous.",
+      "residuals": [
+        0.006744907594765952,
+        0.04046944556859571,
+        0.2023472278429786
+      ],
+      "scales": [
+        0.01,
+        0.03,
+        0.1
+      ],
+      "expect": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      }
+    },
+    {
+      "id": "SOLVE-8",
+      "synthetic_development": true,
+      "description": "Possible tangency near 0.355236753 dex leaves the solution unresolved.",
+      "residuals": [
+        0.42375898312408894,
+        0.8475179662481779,
+        42.37589831240889
+      ],
+      "scales": [
+        0.1,
+        0.3,
+        1
+      ],
+      "expect": {
+        "state": "invalid_or_unsupported",
+        "reason": "systematic_solution_unresolved",
+        "value": null
+      }
+    },
+    {
       "id": "SOLVE-1",
       "synthetic_development": true,
       "description": "Solvable synthetic case: equal scales give an analytic oracle sqrt((1.4826*median|r|)^2 - s^2)",

@@ -1,8 +1,8 @@
 {
   "record_type": "ta_v2_input_identity",
-  "gate": "A1.9",
+  "gate": "A2.10",
   "status": "proposed_not_adopted",
-  "recorded_at": "2026-10-16",
+  "recorded_at": "2026-12-24",
   "base_commit": "01f28ee06383a4db9b44d8e6ef7125ea6ed722d9",
   "authorizing_specs": [
     {
@@ -27,6 +27,14 @@
         "2026-10-16 17:44 Write it, GPT will review before running. Approved, execute."
       ],
       "note": "amendment identity; became a required manifest entry at gate A1.9 when this in-repo archive copy came into existence (transition recorded in the amendment worklog and the contract minimum_required_authorizing_specs)"
+    },
+    {
+      "path": "spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06b-ta-v2-review-fixes.md",
+      "sha256": "268c6bc15c5fb8b9d656066e29d7ff3bc27ab7fb42939fc442ee4bda29a06fbb",
+      "version": "0.2",
+      "required": true,
+      "action_registry": "ACT-20261224-0a751c",
+      "note": "frozen P2R-06b dispatch; this repository-relative archive is a required input identity"
     }
   ],
   "s5_answers": {

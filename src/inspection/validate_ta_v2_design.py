@@ -1998,13 +1998,8 @@ def structural_checks(contract, fixtures):
 def identity_checks(identity, contract_path, fixtures_path, identity_path, contract=None):
     """Compare recorded identities by content; never regenerate or overwrite.
 
-    P2R-06a A1.6 (R5): authorizing-spec identities form an explicit
-    manifest. Every entry resolves against the repository root (never the
-    working directory; no search-order fallback); a missing file fails as
-    ``identity_missing:authorizing_spec`` and a digest mismatch as
-    ``identity_mismatch:authorizing_spec``. No skip path exists. The
-    contract declares the minimum required manifest set, so deleting an
-    entry (or its digest) from a scratch identity fails against it.
+    Each required spec resolves under the repository root. Validate the
+    exact manifest of the base specification and its two amendments.
     """
     failures = []
 
@@ -2027,18 +2022,29 @@ def identity_checks(identity, contract_path, fixtures_path, identity_path, contr
                 or not isinstance(entry.get("sha256"), str):
             failures.append("identity_manifest_schema:authorizing_specs")
             continue
-        path = REPO_ROOT / entry["path"]
-        if not path.exists():
+        relative = Path(entry["path"])
+        path = (REPO_ROOT / relative).resolve()
+        if relative.is_absolute() or ".." in relative.parts or not path.is_relative_to(REPO_ROOT):
+            failures.append(f"identity_invalid_path:authorizing_spec:{entry['path']}")
+        elif not path.is_file():
             failures.append(f"identity_missing:authorizing_spec:{entry['path']}")
         elif sha256_file(path) != entry["sha256"]:
             failures.append(f"identity_mismatch:authorizing_spec:{entry['path']}")
 
+    required = {
+        f"spec/2026-10/2026-10-05-cosmos2025-spec-p2r-{name}.md"
+        for name in ("06-ta-v2-design", "06a-ta-v2-design-repairs", "06b-ta-v2-review-fixes")
+    }
     if contract is not None:
-        minimum = contract.get("contract", {}).get("minimum_required_authorizing_specs", [])
-        declared = {entry.get("path") for entry in specs if isinstance(entry, dict)}
-        for required_path in minimum:
-            if required_path not in declared:
-                failures.append(f"authorizing_spec_not_declared:{required_path}")
+        manifest = contract.get("contract", {}).get("minimum_required_authorizing_specs", [])
+        if len(manifest) != len(required) or set(manifest) != required:
+            failures.append("authorizing_spec_contract_set_mismatch")
+    declared = [entry["path"] for entry in specs if isinstance(entry, dict)
+                and isinstance(entry.get("path"), str) and entry.get("required") is True]
+    for missing in sorted(required - set(declared)):
+        failures.append(f"authorizing_spec_not_declared:{missing}")
+    if len(specs) != len(required) or len(declared) != len(set(declared)) or set(declared) - required:
+        failures.append("authorizing_spec_identity_set_mismatch")
 
     if INPUT_CONTRACT_MD.exists():
         text = INPUT_CONTRACT_MD.read_text()

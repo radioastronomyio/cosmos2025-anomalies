@@ -18,28 +18,30 @@ related_documents:
 ---
 -->
 
-# T_A v2 Design (P2R-06, repaired by P2R-06a)
+# T_A v2 Design
 
 Everything in this directory is a **proposed design contract** for the T_A v2
 feature unit. Nothing here is adopted, fitted, installed, or released. Every
 scientific choice carries `proposed_not_adopted`; the approval surface is the
-closed question set TA2-Q01 through TA2-Q08 in [review.md](review.md), which
-only Don answers. Implementation, fitting, database installation, production
-scoring, and publication all await a later named approval.
+open question set TA2-Q01 through TA2-Q08 in [review.md](review.md), which
+only Don answers. P2R-06b resolves the synthetic findings on the PR 7
+branch and adds open technical questions B2-Q01 through B2-Q04 for the
+independent review. Real-data fitting, installation, scoring and release
+await separate authorization.
 
 ## Contents
 
 | Path | Content | Gate |
 |---|---|---|
 | [input-contract.md](input-contract.md) | S5 decision binding, interface inclusions/exclusions, inherited identities, explicit populations, and the per-field source-semantics inventory | 6.1 |
-| [input-identity.json](input-identity.json) | Machine-readable identity record (pins, digests, locators, authorizing-spec manifest) for the design boundary | 6.1 / A1.6 / A1.9 |
-| [feature-contract.yaml](feature-contract.yaml) | Machine-readable proposed outputs: grains, formulas, states, precedence, reason codes, permitted fitters, forbidden dependencies; v0.2.0-proposed after the P2R-06a repairs | 6.2 / A1.2-A1.8 |
+| [input-identity.json](input-identity.json) | Machine-readable identity record (pins, digests, locators, authorizing-spec manifest) for the design boundary | 6.1 / A1.6 / A1.9 / A2.10 |
+| [feature-contract.yaml](feature-contract.yaml) | Machine-readable proposed outputs: grains, formulas, states, precedence, reason codes, permitted fitters, forbidden dependencies; v0.3.0-proposed after the P2R-06b repairs | 6.2 / A1.2-A1.8 / A2.1-A2.6 |
 | [scientific-design.md](scientific-design.md) | Rationale, alternatives, and limits for every scientific choice in the feature contract | 6.2 / A1.3 / A1.4 / A1.8 |
-| [fixtures.json](fixtures.json) | Synthetic-only fixture corpus with expected results and named mutation controls (71 cases, 34 mutations, kernel/fit/solve/math/demo checks) | 6.3 / A1.2-A1.8 |
-| [validation-results.json](validation-results.json) | Recorded validator results: case IDs, expected/observed behaviour, hashes, executable reproduction record, exit codes | 6.3 / A1.9 |
+| [fixtures.json](fixtures.json) | Synthetic-only fixture corpus with expected results and named mutation controls (72 cases, 34 mutations, eight floor checks, and kernel/fit/math/demo checks) | 6.3 / A1.2-A1.8 |
+| [validation-results.json](validation-results.json) | Recorded validator results: case IDs, expected/observed behaviour, hashes, executable reproduction record, exit codes | 6.3 / A1.9 / A2.10 |
 | [evaluation-protocol.md](evaluation-protocol.md) | Preregistered development/validation/holdout plan, split-use rules, joint-candidate criteria, sensitivity plan, uncertainty plan | 6.4 / A1.1 / A1.7 |
 | [exposure-log.md](exposure-log.md) | Design-stage data-exposure record: pre-partition history, the 2026-10-16 coordinator queries verbatim, the prospective development-only query rule, the A1.5 support count | A1.1 / A1.5 |
-| [review.md](review.md) | The review surface: findings TA2-F01..F17, the PR #6 response table, and closed questions TA2-Q01 through TA2-Q08 | 6.4 / A1.8 / A1.9 |
+| [review.md](review.md) | The review surface: findings TA2-F01..F17, the PR #6 response table, the P2R-06b response, and the open TA2 and B2 questions | 6.4 / A1.8 / A1.9 |
 
 ## Standing rules for this directory
 

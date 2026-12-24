@@ -3,7 +3,7 @@
 # STATUS: proposed_not_adopted. Nothing in this file is an adopted constant,
 # fitted coefficient, or authorized production formula. Every scientific
 # choice links to a rationale/alternative/limitation in scientific-design.md
-# and to a closed approval question in review.md (TA2-Q01..TA2-Q06).
+# and to an unanswered approval question in review.md (TA2-Q01..TA2-Q08).
 # No observed catalog values appear here; every illustrative number lives in
 # fixtures.json and is labelled synthetic.
 #
@@ -37,6 +37,7 @@ contract:
   minimum_required_authorizing_specs:
     - spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06-ta-v2-design.md
     - spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06a-ta-v2-design-repairs.md
+    - spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06b-ta-v2-review-fixes.md
   guard_precedence: >-
     Declared order for every gated output: population guards first, then
     point-domain guards, then scale/uncertainty guards, then arithmetic.
@@ -369,7 +370,7 @@ scales:
         unresolved: "incomplete isolation, possible tangency or unresolved close roots -> systematic_solution_unresolved, NULL"
         method: "interval bounds on residual ratios, order statistics and derivatives, with bisection only in strictly monotonic brackets"
         acceptance: "one established root at sigma_sys_interval_tolerance resolution and |g(sigma) - 1| <= sigma_sys_solve_tolerance"
-        proposal_status: proposed_not_adopted, closed by TA2-Q02; no real-data fit occurs in this unit
+        proposal_status: proposed_not_adopted, pending TA2-Q02; no real-data fit occurs in this unit
     combined_formula: "sqrt(w_selected^2 + sigma_mass_cig_dex^2 + sigma_sys_mass_dex^2) where w_selected is the side-selected half-width"
     zero_scale_guard: "exactly zero combined scale -> score state zero_combined_scale, reason zero_combined_scale"
   sfr_scale:

@@ -454,3 +454,18 @@ Heterogeneous directional scales can produce multiple crossings of the
 median-centered MAD objective. The proposed numeric floor requires a
 unique root over [0, 10] dex at the specified resolution. Ambiguous and
 unresolved fits carry NULL and remain exclusions for TA2-Q02 review.
+
+## Technical acceptance questions
+
+These prompts remain unanswered for independent implementation review.
+
+| ID | Question |
+|---|---|
+| B2-Q01 | Do the independent numerical and finite/zero controls establish that G1-G4/N1 are mechanically repaired under the stated proposed floor policy? |
+| B2-Q02 | Do actual fitter-boundary tests establish N2's assignment behavior without implying real-data holdout independence? |
+| B2-Q03 | Do full committed/custom replay and negative controls establish G5/G6 within the documented relocation rules? |
+| B2-Q04 | Are G7, audit qualifiers, remaining scientific limitations and protected-scope evidence accurate enough for Don to consider TA2-Q01..Q08? |
+
+Before deciding TA2-Q02, consider a separately authorized read-only count of
+ambiguous and unresolved floor cells on development data. This amendment
+produces no such count.

@@ -3,20 +3,20 @@
 title: "Worklog — P2R-06b T_A v2 review fixes"
 spec: "spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06b-ta-v2-review-fixes.md"
 run_id: "20261224T090423Z-c2f838"
-status: "in-progress"
+status: "completed"
 started: "2026-12-24T09:04:23Z"
-finished: ""
+finished: "2026-12-24T09:37:12Z"
 executor:
   model: "gpt-6.2-sol"
   runtime: "codex-cli 0.179.0"
-  duration: ""
+  duration: "32m 49s to local seal"
 git:
   repo: "/opt/agents/repos/cosmos2025-anomalies"
   branch: "task/p2r06a-ta-v2-design-repairs"
   base: "5dd8d0ddda3e277ad85c849e7a74451d777350d1"
-  commit: ""
+  commit: "Final A2.10 head in PR 7 and the central registry"
 publication:
-  status: "pending"
+  status: "see verified PR 7 and central registry"
   ref: "https://github.com/radioastronomyio/cosmos2025-anomalies/pull/7"
 tags:
   - type: work-log
@@ -204,3 +204,89 @@ paragraph, and the eight TA2 question rows are byte-identical to
 startup. The audit labels now match the first-bin predicates, and a
 dated note qualifies the historical `transaction_read_only=off`
 evidence. No audit was repeated.
+
+### A2.10 — evidence, identity and closeout
+
+All ten gate checkpoints are complete. The first nine attested commits
+are recorded below. GitHub PR 7 and the central registry index the tenth
+commit and verified publication state.
+
+| Gate | Commit |
+|---|---|
+| A2.1 | `50f872bf0ff84c1c2de5f36accd3571a958798ad` |
+| A2.2 | `1dcd76e15f414d7ed445a4b0dce1d89b8497067e` |
+| A2.3 | `4d5b024881bb7ca80cdcafa344d7ba4ab7d9491e` |
+| A2.4 | `580babea284ebf382491dbc3db41f401e9f6dc82` |
+| A2.5 | `82cb07b8da2bc78a3aba29df810aee68cb6c4618` |
+| A2.6 | `1406f0636d95c5a31ad0e7b1479c5820c8cbd01c` |
+| A2.7 | `ee9f5d8c3e3c9f2b64231912236948f66f630ce4` |
+| A2.8 | `73e015d620714792b2397997ad7ffa68ceb0fe57` |
+| A2.9 | `691c8f4be2325ae40b38225f717545f385cf0a80` |
+| A2.10 | Final head of [PR 7](https://github.com/radioastronomyio/cosmos2025-anomalies/pull/7), recorded externally to avoid self-reference |
+
+## Outcome and verification
+
+The final validator returned exit 0 with 72/72 synthetic cases, 5/5 fit
+requests, 8/8 floor checks and 34/34 caught mutations. The targeted suite
+passed **270 tests in 344.52 seconds**. Final committed and custom replays
+preserved recorded interpreter and input argv through the output flag.
+Each used a fresh output file. The comparison passed for every semantic
+field and rejected nine independent semantic corruptions, changed input
+bytes and invalid relocation controls. Test output and exact invocations
+are in the amendment staging directory (ml01a-local, gitignored).
+
+```bash
+e=staging/2026-10-16-p2r06b-execution
+PYTHONDONTWRITEBYTECODE=1 /opt/agents/venv/bin/python -m pytest \
+  tests/test_ta_v2_design_contract.py -q -p no:cacheprovider --basetemp "$e/a210-final-tests"
+PYTHONDONTWRITEBYTECODE=1 /opt/agents/venv/bin/python \
+  src/inspection/validate_ta_v2_design.py --results "$e/new-validator-output.json"
+```
+
+Use a previously nonexistent basetemp for reproduction. The original
+committed results were kept intact by the test subprocesses.
+
+The evidence SHA-256 is `e4195c0307c47fe3448eb9b396fa6e7015d54f4797018ad182021f57891aaffa`.
+The exact three-spec manifest SHA-256 is `daabf4abd577d1a30e81edadb14cef0cbf6a49ae3adc2d58463f4be9ceb6007a`.
+The 21 changed paths are inside section 4.2, and 23 changed relative
+documentation links were checked. The archived P2R-06 and P2R-06a bytes,
+prior worklogs, S5 answers, P2R-05 values, tracked input hashes and
+base provenance matched the starting evidence. The ten historical SQL
+and result blocks match SHA-256
+`cb08a4112bb4f53dd54c98453ca8485f6af41e806afbb396d762d22bd05a1734`
+(NUL-separated blocks), and the recorded role paragraph matches
+`a8ac27e4523a9a6fecb33a6d0a55bb21ad221e91a74177cd83d2d0085e962635`
+(paragraph text between its two existing labels). All eight TA2 question
+rows are byte-identical.
+
+The repository archive copy matches the dispatched v0.2 bytes. Central
+closeout uses the same worklog, appends one registry row and moves the
+frozen spec into the central October archive. The two attributable
+authoring gaps are the missing heterogeneous-floor discriminator
+(SD-B01) and missing covariance rescaling/per-source normalization
+discriminators (SD-B02). The defect register's preimage and exact append
+are retained in the amendment staging directory (ml01a-local, gitignored).
+
+## Files and limits
+
+The amendment updates the bounded design package, validator, targeted
+tests, existing orientation indexes, this worklog and the v0.2 archive.
+The archived parent records and historical audit output remain preserved.
+The run used synthetic inputs and pinned repository evidence. No database,
+source catalog or raw holdings were accessed. No install, model change,
+merge, downstream dispatch or science adoption occurred.
+
+The running Codex process reported the requested `gpt-6.2-sol` and
+high-effort launch flags. Token and cost totals are unavailable at
+closeout. The registry leaves their numeric fields empty.
+
+## Operator interactions
+
+No in-run operator decisions were needed.
+
+## Next steps
+
+The open PR and review document carry B2-Q01–Q04 for independent Claude
+review. Don retains TA2-Q01–Q08 and any merge or downstream decisions.
+A separately authorized read-only development count of ambiguous and
+unresolved floor cells would inform TA2-Q02.

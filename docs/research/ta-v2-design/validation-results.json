@@ -1,34 +1,101 @@
 {
-  "generated_at": "2026-10-17T00:50:51.741853+00:00",
+  "generated_at": "2026-12-24T09:30:34.751125+00:00",
   "execution": {
-    "interpreter": "/opt/agents/venv/bin/python3",
+    "interpreter": "/opt/agents/venv/bin/python",
     "argv": [
-      "/opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py"
+      "/opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py",
+      "--contract",
+      "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/feature-contract.yaml",
+      "--fixtures",
+      "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/fixtures.json",
+      "--identity",
+      "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/input-identity.json"
     ],
+    "output_path": "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/validation-results.json",
+    "repository_root": "/opt/agents/repos/cosmos2025-anomalies",
     "script_repo_relative": "src/inspection/validate_ta_v2_design.py",
-    "script_resolved_from": "repository root (REPO_ROOT derived from this file); paths never depend on the working directory",
-    "command_shell_safe": "/opt/agents/venv/bin/python3 src/inspection/validate_ta_v2_design.py"
+    "script_resolved_from": "repository root (REPO_ROOT derived from this file); identities never depend on the working directory",
+    "command_shell_safe": "/opt/agents/venv/bin/python /opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py --contract /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/feature-contract.yaml --fixtures /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/fixtures.json --identity /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/input-identity.json --results /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/validation-results.json"
   },
-  "command": "/opt/agents/venv/bin/python3 src/inspection/validate_ta_v2_design.py",
+  "command": "/opt/agents/venv/bin/python /opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py --contract /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/feature-contract.yaml --fixtures /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/fixtures.json --identity /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/input-identity.json --results /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/validation-results.json",
   "mode": "full",
   "validator": "src/inspection/validate_ta_v2_design.py",
-  "contract_sha256": "2f0f43684f392d3dc37490a1de82d0e399ff6d6fcabe5d25ab138dbe39132dcf",
-  "fixtures_sha256": "6aa271439af99f1afedfb8e5823b52e7fc06377f6906a7bddac5e9c66de6430c",
-  "identity_sha256": "6b788ce9db7a604a40f478544cab6a855126c5469f1f8868f89be48f1c14d146",
+  "contract_sha256": "5bf09057303ce7c5830335a76cdfdd13799b99b3cd71eab8e0b75c8bc4399a58",
+  "fixtures_sha256": "6bff0ec16deeddce7f1efdc5d4c124e9166967301b0ce65a95f767e4bf6708cc",
+  "identity_sha256": "daabf4abd577d1a30e81edadb14cef0cbf6a49ae3adc2d58463f4be9ceb6007a",
   "fixtures_provenance": "synthetic",
   "exit_code": 0,
   "summary": {
-    "cases_total": 71,
-    "cases_passed": 71,
+    "cases_total": 72,
+    "cases_passed": 72,
     "fit_requests_total": 5,
     "fit_requests_passed": 5,
     "mutations_total": 34,
     "mutations_caught": 34,
-    "sigma_sys_checks_total": 3,
-    "sigma_sys_checks_passed": 3,
+    "sigma_sys_checks_total": 8,
+    "sigma_sys_checks_passed": 8,
     "failures": []
   },
   "cases": [
+    {
+      "id": "FX-JHET",
+      "description": "Balanced raw pairs and per-row directional denominators of 1 or 3 give raw rho 0 and standardized rho 0.8.",
+      "expected": {
+        "joint_inst_rho_effective": 0.0,
+        "score_joint_inst_rho_effective": 0.8,
+        "score_joint_inst_support_count": 200,
+        "score_joint_inst_fallback": "cell",
+        "score_joint_inst": 0.5270462766947299,
+        "joint_100_rho_effective": 0.0,
+        "score_joint_100_rho_effective": 0.8,
+        "score_joint_100_support_count": 200,
+        "score_joint_100_fallback": "cell",
+        "score_joint_100": 0.5590169943749475
+      },
+      "observed": {
+        "joint_inst_rho_effective": 0.0,
+        "score_joint_inst_rho_effective": 0.8,
+        "score_joint_inst_support_count": 200,
+        "score_joint_inst_fallback": "cell",
+        "score_joint_inst": 0.5270462766947299,
+        "joint_100_rho_effective": 0.0,
+        "score_joint_100_rho_effective": 0.8,
+        "score_joint_100_support_count": 200,
+        "score_joint_100_fallback": "cell",
+        "score_joint_100": 0.5590169943749475,
+        "joint_residual_distance_inst": 0.7053367989832942,
+        "joint_inst_state": "point_valid",
+        "joint_inst_reason": "none",
+        "joint_inst_requested_cell": "0|2",
+        "joint_inst_support_count": 200,
+        "joint_inst_fallback": "cell",
+        "joint_inst_model_id": "covariance:8bb292f68698c2404b30b52f942000d04a124ed2baa5fcd1df0111154eff6102",
+        "joint_inst_rho_raw": 0.0,
+        "joint_inst_regularized": false,
+        "score_joint_inst_state": "point_valid",
+        "score_joint_inst_reason": "none",
+        "score_joint_inst_requested_cell": "0|2",
+        "score_joint_inst_model_id": "correlation:beb4ae66f458f81f0ffe10f75e75e4f15756623ae5c531da125d663d8eb16d15",
+        "score_joint_inst_rho_raw": 0.8,
+        "score_joint_inst_regularized": false,
+        "joint_residual_distance_100": 0.5576177005798866,
+        "joint_100_state": "point_valid",
+        "joint_100_reason": "none",
+        "joint_100_requested_cell": "0|2",
+        "joint_100_support_count": 200,
+        "joint_100_fallback": "cell",
+        "joint_100_model_id": "covariance:a693886cada6d41076abd58074d11f323a4c43a35f9e3ed0852efd236719844b",
+        "joint_100_rho_raw": 0.0,
+        "joint_100_regularized": false,
+        "score_joint_100_state": "point_valid",
+        "score_joint_100_reason": "none",
+        "score_joint_100_requested_cell": "0|2",
+        "score_joint_100_model_id": "correlation:3566da143a9cdd2f4af0d679c1bf12aadc5a72d08f143bc885c1e394fe2c0397",
+        "score_joint_100_rho_raw": 0.8,
+        "score_joint_100_regularized": false
+      },
+      "pass": true
+    },
     {
       "id": "FX-01a",
       "description": "LePhare log mass 10 against CIGALE linear mass 1e9 gives +1 dex",
@@ -214,12 +281,12 @@
         "delta_mass_dex": 0.03999999999999915,
         "expected_delta_mass_dex": 0.2,
         "residual_mass_dex": -0.16000000000000086,
-        "sigma_mass_cig_dex": 0.08685889638065035,
+        "sigma_mass_cig_dex": 0.08685889638065036,
         "sigma_sys_mass_dex": 0.1,
         "score_mass_state": "point_valid",
         "sigma_mass_lp_lo_dex": 0.23999999999999844,
         "sigma_mass_lp_hi_dex": 0.16000000000000014,
-        "score_mass": -0.7702956124344129
+        "score_mass": -0.7702956124344128
       },
       "pass": true
     },
@@ -791,7 +858,7 @@
         "delta_mass_dex": -0.09999999999999964,
         "expected_delta_mass_dex": -0.21,
         "residual_mass_dex": 0.11000000000000035,
-        "score_mass": 0.9820018620764557,
+        "score_mass": 0.9820018620764558,
         "score_mass_state": "point_valid"
       },
       "pass": true
@@ -1126,7 +1193,7 @@
       "description": "A1.7: joint distance uses the fitted covariance C (not the unit-diagonal correlation); score uses R on standardized residuals",
       "expected": {
         "residual_mass_dex": 0.3000000000000004,
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142526,
         "score_joint_inst": 3.075614166692078,
         "joint_inst_state": "point_valid",
         "joint_inst_fallback": "cell",
@@ -1137,14 +1204,46 @@
       },
       "observed": {
         "residual_mass_dex": 0.3000000000000004,
-        "joint_residual_distance_inst": 1.1603624332797386,
-        "score_joint_inst": 3.075614166692078,
+        "joint_residual_distance_inst": 1.4131205618142508,
+        "score_joint_inst": 3.0756141666920778,
         "joint_inst_state": "point_valid",
         "joint_inst_fallback": "cell",
         "joint_inst_rho_effective": 0.6,
         "joint_inst_regularized": false,
         "joint_inst_support_count": 200,
-        "score_joint_inst_state": "point_valid"
+        "score_joint_inst_state": "point_valid",
+        "joint_inst_reason": "none",
+        "joint_inst_requested_cell": "0|2",
+        "joint_inst_model_id": "covariance:420933ef084147fa52935854eb1a108cec8dc7151daf375b9323e58f902a7619",
+        "joint_inst_rho_raw": 0.6,
+        "score_joint_inst_reason": "none",
+        "score_joint_inst_requested_cell": "0|2",
+        "score_joint_inst_support_count": 200,
+        "score_joint_inst_fallback": "cell",
+        "score_joint_inst_model_id": "correlation:7fdfcf60a265f3d38ab9a2d75ce949b27e1c7e9a6b968fac9420eaf3ff608404",
+        "score_joint_inst_rho_raw": 0.6,
+        "score_joint_inst_rho_effective": 0.6,
+        "score_joint_inst_regularized": false,
+        "joint_residual_distance_100": null,
+        "joint_100_state": "not_in_population",
+        "joint_100_reason": "not_in_population",
+        "joint_100_requested_cell": null,
+        "joint_100_support_count": null,
+        "joint_100_fallback": null,
+        "joint_100_model_id": "covariance:695a5793e94192f04022a1bffc4eeda71fbb8399f36d5e105234bd587941571c",
+        "joint_100_rho_raw": null,
+        "joint_100_rho_effective": null,
+        "joint_100_regularized": null,
+        "score_joint_100": null,
+        "score_joint_100_state": "not_in_population",
+        "score_joint_100_reason": "not_in_population",
+        "score_joint_100_requested_cell": null,
+        "score_joint_100_support_count": null,
+        "score_joint_100_fallback": null,
+        "score_joint_100_model_id": "correlation:ebf50f0c038c279d1e8596f3c189e2a97f9bb3275b9bef066b85d33d714f3bf4",
+        "score_joint_100_rho_raw": null,
+        "score_joint_100_rho_effective": null,
+        "score_joint_100_regularized": null
       },
       "pass": true
     },
@@ -1163,7 +1262,43 @@
         "score_joint_inst": null,
         "joint_inst_state": "not_in_population",
         "joint_residual_distance_100": null,
-        "delta_mass_dex": 0.40000000000000036
+        "delta_mass_dex": 0.40000000000000036,
+        "joint_inst_reason": "not_in_population",
+        "joint_inst_requested_cell": null,
+        "joint_inst_support_count": null,
+        "joint_inst_fallback": null,
+        "joint_inst_model_id": "covariance:420933ef084147fa52935854eb1a108cec8dc7151daf375b9323e58f902a7619",
+        "joint_inst_rho_raw": null,
+        "joint_inst_rho_effective": null,
+        "joint_inst_regularized": null,
+        "score_joint_inst_state": "not_in_population",
+        "score_joint_inst_reason": "not_in_population",
+        "score_joint_inst_requested_cell": null,
+        "score_joint_inst_support_count": null,
+        "score_joint_inst_fallback": null,
+        "score_joint_inst_model_id": "correlation:7fdfcf60a265f3d38ab9a2d75ce949b27e1c7e9a6b968fac9420eaf3ff608404",
+        "score_joint_inst_rho_raw": null,
+        "score_joint_inst_rho_effective": null,
+        "score_joint_inst_regularized": null,
+        "joint_100_state": "not_in_population",
+        "joint_100_reason": "not_in_population",
+        "joint_100_requested_cell": null,
+        "joint_100_support_count": null,
+        "joint_100_fallback": null,
+        "joint_100_model_id": "covariance:695a5793e94192f04022a1bffc4eeda71fbb8399f36d5e105234bd587941571c",
+        "joint_100_rho_raw": null,
+        "joint_100_rho_effective": null,
+        "joint_100_regularized": null,
+        "score_joint_100": null,
+        "score_joint_100_state": "not_in_population",
+        "score_joint_100_reason": "not_in_population",
+        "score_joint_100_requested_cell": null,
+        "score_joint_100_support_count": null,
+        "score_joint_100_fallback": null,
+        "score_joint_100_model_id": "correlation:ebf50f0c038c279d1e8596f3c189e2a97f9bb3275b9bef066b85d33d714f3bf4",
+        "score_joint_100_rho_raw": null,
+        "score_joint_100_rho_effective": null,
+        "score_joint_100_regularized": null
       },
       "pass": true
     },
@@ -1171,18 +1306,53 @@
       "id": "FX-J5c",
       "description": "A1.7: an out-of-domain SFR scale (relative error 0.31) nulls only the standardized score; the unstandardized distance stays valid",
       "expected": {
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142526,
         "score_joint_inst": null,
         "score_joint_inst_state": "approximation_out_of_domain",
         "score_joint_inst_reason": "log_error_approximation_domain_exceeded",
         "joint_inst_state": "point_valid"
       },
       "observed": {
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142508,
         "score_joint_inst": null,
         "score_joint_inst_state": "approximation_out_of_domain",
         "score_joint_inst_reason": "log_error_approximation_domain_exceeded",
-        "joint_inst_state": "point_valid"
+        "joint_inst_state": "point_valid",
+        "joint_inst_reason": "none",
+        "joint_inst_requested_cell": "0|2",
+        "joint_inst_support_count": 200,
+        "joint_inst_fallback": "cell",
+        "joint_inst_model_id": "covariance:420933ef084147fa52935854eb1a108cec8dc7151daf375b9323e58f902a7619",
+        "joint_inst_rho_raw": 0.6,
+        "joint_inst_rho_effective": 0.6,
+        "joint_inst_regularized": false,
+        "score_joint_inst_requested_cell": "0|2",
+        "score_joint_inst_support_count": 200,
+        "score_joint_inst_fallback": "cell",
+        "score_joint_inst_model_id": "correlation:7fdfcf60a265f3d38ab9a2d75ce949b27e1c7e9a6b968fac9420eaf3ff608404",
+        "score_joint_inst_rho_raw": 0.6,
+        "score_joint_inst_rho_effective": 0.6,
+        "score_joint_inst_regularized": false,
+        "joint_residual_distance_100": null,
+        "joint_100_state": "not_in_population",
+        "joint_100_reason": "not_in_population",
+        "joint_100_requested_cell": null,
+        "joint_100_support_count": null,
+        "joint_100_fallback": null,
+        "joint_100_model_id": "covariance:695a5793e94192f04022a1bffc4eeda71fbb8399f36d5e105234bd587941571c",
+        "joint_100_rho_raw": null,
+        "joint_100_rho_effective": null,
+        "joint_100_regularized": null,
+        "score_joint_100": null,
+        "score_joint_100_state": "not_in_population",
+        "score_joint_100_reason": "not_in_population",
+        "score_joint_100_requested_cell": null,
+        "score_joint_100_support_count": null,
+        "score_joint_100_fallback": null,
+        "score_joint_100_model_id": "correlation:ebf50f0c038c279d1e8596f3c189e2a97f9bb3275b9bef066b85d33d714f3bf4",
+        "score_joint_100_rho_raw": null,
+        "score_joint_100_rho_effective": null,
+        "score_joint_100_regularized": null
       },
       "pass": true
     },
@@ -1190,18 +1360,53 @@
       "id": "FX-J5d",
       "description": "A1.7: valid instantaneous SFR with censored 100-Myr SFR emits the inst joint surface and nulls the 100 surface",
       "expected": {
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142526,
         "score_joint_inst": 3.075614166692078,
         "joint_residual_distance_100": null,
         "score_joint_100": null,
         "joint_100_state": "not_in_population"
       },
       "observed": {
-        "joint_residual_distance_inst": 1.1603624332797386,
-        "score_joint_inst": 3.075614166692078,
+        "joint_residual_distance_inst": 1.4131205618142508,
+        "score_joint_inst": 3.0756141666920778,
         "joint_residual_distance_100": null,
         "score_joint_100": null,
-        "joint_100_state": "not_in_population"
+        "joint_100_state": "not_in_population",
+        "joint_inst_state": "point_valid",
+        "joint_inst_reason": "none",
+        "joint_inst_requested_cell": "0|2",
+        "joint_inst_support_count": 200,
+        "joint_inst_fallback": "cell",
+        "joint_inst_model_id": "covariance:420933ef084147fa52935854eb1a108cec8dc7151daf375b9323e58f902a7619",
+        "joint_inst_rho_raw": 0.6,
+        "joint_inst_rho_effective": 0.6,
+        "joint_inst_regularized": false,
+        "score_joint_inst_state": "point_valid",
+        "score_joint_inst_reason": "none",
+        "score_joint_inst_requested_cell": "0|2",
+        "score_joint_inst_support_count": 200,
+        "score_joint_inst_fallback": "cell",
+        "score_joint_inst_model_id": "correlation:7fdfcf60a265f3d38ab9a2d75ce949b27e1c7e9a6b968fac9420eaf3ff608404",
+        "score_joint_inst_rho_raw": 0.6,
+        "score_joint_inst_rho_effective": 0.6,
+        "score_joint_inst_regularized": false,
+        "joint_100_reason": "not_in_population",
+        "joint_100_requested_cell": null,
+        "joint_100_support_count": null,
+        "joint_100_fallback": null,
+        "joint_100_model_id": "covariance:695a5793e94192f04022a1bffc4eeda71fbb8399f36d5e105234bd587941571c",
+        "joint_100_rho_raw": null,
+        "joint_100_rho_effective": null,
+        "joint_100_regularized": null,
+        "score_joint_100_state": "not_in_population",
+        "score_joint_100_reason": "not_in_population",
+        "score_joint_100_requested_cell": null,
+        "score_joint_100_support_count": null,
+        "score_joint_100_fallback": null,
+        "score_joint_100_model_id": "correlation:ebf50f0c038c279d1e8596f3c189e2a97f9bb3275b9bef066b85d33d714f3bf4",
+        "score_joint_100_rho_raw": null,
+        "score_joint_100_rho_effective": null,
+        "score_joint_100_regularized": null
       },
       "pass": true
     },
@@ -1211,16 +1416,51 @@
       "expected": {
         "joint_residual_distance_inst": null,
         "score_joint_inst": null,
-        "joint_residual_distance_100": 1.5972042428628905,
+        "joint_residual_distance_100": 1.896560643455823,
         "score_joint_100": 4.095313877127304,
         "joint_100_state": "point_valid"
       },
       "observed": {
         "joint_residual_distance_inst": null,
         "score_joint_inst": null,
-        "joint_residual_distance_100": 1.5972042428628905,
+        "joint_residual_distance_100": 1.8965606434558209,
         "score_joint_100": 4.095313877127304,
-        "joint_100_state": "point_valid"
+        "joint_100_state": "point_valid",
+        "joint_inst_state": "not_in_population",
+        "joint_inst_reason": "not_in_population",
+        "joint_inst_requested_cell": null,
+        "joint_inst_support_count": null,
+        "joint_inst_fallback": null,
+        "joint_inst_model_id": "covariance:420933ef084147fa52935854eb1a108cec8dc7151daf375b9323e58f902a7619",
+        "joint_inst_rho_raw": null,
+        "joint_inst_rho_effective": null,
+        "joint_inst_regularized": null,
+        "score_joint_inst_state": "not_in_population",
+        "score_joint_inst_reason": "not_in_population",
+        "score_joint_inst_requested_cell": null,
+        "score_joint_inst_support_count": null,
+        "score_joint_inst_fallback": null,
+        "score_joint_inst_model_id": "correlation:7fdfcf60a265f3d38ab9a2d75ce949b27e1c7e9a6b968fac9420eaf3ff608404",
+        "score_joint_inst_rho_raw": null,
+        "score_joint_inst_rho_effective": null,
+        "score_joint_inst_regularized": null,
+        "joint_100_reason": "none",
+        "joint_100_requested_cell": "0|2",
+        "joint_100_support_count": 200,
+        "joint_100_fallback": "cell",
+        "joint_100_model_id": "covariance:695a5793e94192f04022a1bffc4eeda71fbb8399f36d5e105234bd587941571c",
+        "joint_100_rho_raw": 0.6,
+        "joint_100_rho_effective": 0.6,
+        "joint_100_regularized": false,
+        "score_joint_100_state": "point_valid",
+        "score_joint_100_reason": "none",
+        "score_joint_100_requested_cell": "0|2",
+        "score_joint_100_support_count": 200,
+        "score_joint_100_fallback": "cell",
+        "score_joint_100_model_id": "correlation:ebf50f0c038c279d1e8596f3c189e2a97f9bb3275b9bef066b85d33d714f3bf4",
+        "score_joint_100_rho_raw": 0.6,
+        "score_joint_100_rho_effective": 0.6,
+        "score_joint_100_regularized": false
       },
       "pass": true
     },
@@ -1239,7 +1479,42 @@
         "joint_inst_rho_effective": 0.95,
         "joint_inst_regularized": true,
         "joint_inst_state": "point_valid",
-        "score_joint_inst_state": "point_valid"
+        "score_joint_inst_state": "point_valid",
+        "joint_residual_distance_inst": 2.2144353866822706,
+        "joint_inst_reason": "none",
+        "joint_inst_requested_cell": "2|2",
+        "joint_inst_support_count": 20010,
+        "joint_inst_model_id": "covariance:8ff92dcaa93d0d6a7c5b5a732f37b7f9ff684a9326c2332de9dcb2c0ef7760e5",
+        "joint_inst_rho_raw": 0.9995501436922124,
+        "score_joint_inst": 8.698528804911435,
+        "score_joint_inst_reason": "none",
+        "score_joint_inst_requested_cell": "2|2",
+        "score_joint_inst_support_count": 20010,
+        "score_joint_inst_fallback": "global_fallback",
+        "score_joint_inst_model_id": "correlation:52675f062481c2868f548ce2988c29179e2ae57953e4191798307b15957fdcfe",
+        "score_joint_inst_rho_raw": 0.9995501436922124,
+        "score_joint_inst_rho_effective": 0.95,
+        "score_joint_inst_regularized": true,
+        "joint_residual_distance_100": null,
+        "joint_100_state": "not_in_population",
+        "joint_100_reason": "not_in_population",
+        "joint_100_requested_cell": null,
+        "joint_100_support_count": null,
+        "joint_100_fallback": null,
+        "joint_100_model_id": "covariance:a10fa441e557f531286597b08d575e41ed4b58e1a6980d06e136c9bdd9b46077",
+        "joint_100_rho_raw": null,
+        "joint_100_rho_effective": null,
+        "joint_100_regularized": null,
+        "score_joint_100": null,
+        "score_joint_100_state": "not_in_population",
+        "score_joint_100_reason": "not_in_population",
+        "score_joint_100_requested_cell": null,
+        "score_joint_100_support_count": null,
+        "score_joint_100_fallback": null,
+        "score_joint_100_model_id": "correlation:b54d3b37a98572d1e1cbc55eea44adb6f18efb00ea3d98a7c945faf24270560f",
+        "score_joint_100_rho_raw": null,
+        "score_joint_100_rho_effective": null,
+        "score_joint_100_regularized": null
       },
       "pass": true
     },
@@ -1258,7 +1533,42 @@
         "joint_inst_reason": "zero_marginal_spread",
         "joint_residual_distance_inst": null,
         "score_joint_inst": null,
-        "joint_inst_fallback": "unsupported"
+        "joint_inst_fallback": "unsupported",
+        "joint_inst_requested_cell": "0|2",
+        "joint_inst_support_count": 220,
+        "joint_inst_model_id": "covariance:ec32e8659fc31e88b8a550382daf13970a2d186d525d4e17001cf54fcad98bc1",
+        "joint_inst_rho_raw": null,
+        "joint_inst_rho_effective": null,
+        "joint_inst_regularized": null,
+        "score_joint_inst_state": "unsupported",
+        "score_joint_inst_reason": "zero_marginal_spread",
+        "score_joint_inst_requested_cell": "0|2",
+        "score_joint_inst_support_count": 220,
+        "score_joint_inst_fallback": "unsupported",
+        "score_joint_inst_model_id": "correlation:463763af45be21a8cac0a87133ab9543ec71f4ffed1558bbd8af1a33fdd563b5",
+        "score_joint_inst_rho_raw": null,
+        "score_joint_inst_rho_effective": null,
+        "score_joint_inst_regularized": null,
+        "joint_residual_distance_100": null,
+        "joint_100_state": "not_in_population",
+        "joint_100_reason": "not_in_population",
+        "joint_100_requested_cell": null,
+        "joint_100_support_count": null,
+        "joint_100_fallback": null,
+        "joint_100_model_id": "covariance:a383983bd3d88b4b0497c8ea7440e13535d8e9dd388aaad7fcbae966ba9ae951",
+        "joint_100_rho_raw": null,
+        "joint_100_rho_effective": null,
+        "joint_100_regularized": null,
+        "score_joint_100": null,
+        "score_joint_100_state": "not_in_population",
+        "score_joint_100_reason": "not_in_population",
+        "score_joint_100_requested_cell": null,
+        "score_joint_100_support_count": null,
+        "score_joint_100_fallback": null,
+        "score_joint_100_model_id": "correlation:8faf1bc58c8d9fbd16d05a562be9659b068ba609182db9acfaff10f3c627f8f0",
+        "score_joint_100_rho_raw": null,
+        "score_joint_100_rho_effective": null,
+        "score_joint_100_regularized": null
       },
       "pass": true
     }
@@ -1314,6 +1624,162 @@
   ],
   "sigma_sys_solve_checks": [
     {
+      "id": "SOLVE-4",
+      "description": "Heterogeneous scales give roots near 0.0454198138 and 1.3316599157 dex.",
+      "expected": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      },
+      "observed": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null,
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [
+          [
+            0.04541981380157267,
+            0.04541981380214111
+          ],
+          [
+            1.331659915738328,
+            1.3316599157388964
+          ]
+        ],
+        "root_count_lower_bound": 2,
+        "resolution": 1e-12,
+        "resolution_status": "multiple_roots"
+      },
+      "pass": true
+    },
+    {
+      "id": "SOLVE-5",
+      "description": "Median-zero residuals still give two roots near 0.0332177936 and 0.1755990886 dex.",
+      "expected": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      },
+      "observed": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null,
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [
+          [
+            0.03321779363147925,
+            0.03321779363204769
+          ],
+          [
+            0.17559908862438078,
+            0.17559908862494922
+          ]
+        ],
+        "root_count_lower_bound": 2,
+        "resolution": 1e-12,
+        "resolution_status": "multiple_roots"
+      },
+      "pass": true
+    },
+    {
+      "id": "SOLVE-6",
+      "description": "Initial equal ratios have zero MAD, followed by two crossings.",
+      "expected": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      },
+      "observed": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null,
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [
+          [
+            0.04167859440713073,
+            0.041678594407699165
+          ],
+          [
+            1.3301722104904457,
+            1.330172210491014
+          ]
+        ],
+        "root_count_lower_bound": 2,
+        "resolution": 1e-12,
+        "resolution_status": "multiple_roots"
+      },
+      "pass": true
+    },
+    {
+      "id": "SOLVE-7",
+      "description": "A zero boundary root and a later crossing are ambiguous.",
+      "expected": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null
+      },
+      "observed": {
+        "state": "invalid_or_unsupported",
+        "reason": "ambiguous_systematic_solution",
+        "value": null,
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.03690660815323099,
+            0.036906608153799425
+          ]
+        ],
+        "root_count_lower_bound": 2,
+        "resolution": 1e-12,
+        "resolution_status": "multiple_roots"
+      },
+      "pass": true
+    },
+    {
+      "id": "SOLVE-8",
+      "description": "Possible tangency near 0.355236753 dex leaves the solution unresolved.",
+      "expected": {
+        "state": "invalid_or_unsupported",
+        "reason": "systematic_solution_unresolved",
+        "value": null
+      },
+      "observed": {
+        "state": "invalid_or_unsupported",
+        "reason": "systematic_solution_unresolved",
+        "value": null,
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [
+          [
+            0.07322496478536777,
+            0.07322496478593621
+          ]
+        ],
+        "root_count_lower_bound": 1,
+        "resolution": 1e-12,
+        "resolution_status": "incomplete_isolation"
+      },
+      "pass": true
+    },
+    {
       "id": "SOLVE-1",
       "description": "Solvable synthetic case: equal scales give an analytic oracle sqrt((1.4826*median|r|)^2 - s^2)",
       "expected": {
@@ -1323,8 +1789,21 @@
       },
       "observed": {
         "state": "point_valid",
+        "reason": "none",
         "value": 0.35690534109193095,
-        "reason": "none"
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [
+          [
+            0.35690534109164673,
+            0.35690534109221517
+          ]
+        ],
+        "root_count_lower_bound": 1,
+        "resolution": 1e-12,
+        "resolution_status": "unique_root"
       },
       "pass": true
     },
@@ -1338,8 +1817,16 @@
       },
       "observed": {
         "state": "invalid_or_unsupported",
+        "reason": "no_admissible_systematic_solution",
         "value": null,
-        "reason": "no_admissible_systematic_solution"
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [],
+        "root_count_lower_bound": 0,
+        "resolution": 1e-12,
+        "resolution_status": "excluded"
       },
       "pass": true
     },
@@ -1353,8 +1840,16 @@
       },
       "observed": {
         "state": "invalid_or_unsupported",
+        "reason": "zero_residual_spread",
         "value": null,
-        "reason": "zero_residual_spread"
+        "search_interval": [
+          0.0,
+          10.0
+        ],
+        "root_brackets": [],
+        "root_count_lower_bound": 0,
+        "resolution": 1e-12,
+        "resolution_status": "excluded"
       },
       "pass": true
     }
@@ -1384,8 +1879,8 @@
     {
       "id": "KERNEL-1",
       "observed": [
-        3.1622776601683795,
-        6.957010852370437
+        3.162277660168379,
+        6.957010852370435
       ],
       "expected": [
         3.1622776601683795,
@@ -1408,8 +1903,8 @@
     {
       "id": "KERNEL-3",
       "observed": [
-        2.328890038958328,
-        4.4721359549995805
+        2.3288900389583276,
+        4.472135954999579
       ],
       "expected": [
         2.328890038958328,
@@ -1459,30 +1954,30 @@
             1.0
           ]
         ],
-        "C": [
-          [
-            0.48526697026060184,
-            0.24263348513030092
-          ],
-          [
-            0.24263348513030092,
-            0.48526697026060184
-          ]
-        ],
-        "marginal_scales": [
-          0.6966110609663055,
-          0.6966110609663055
-        ],
         "covariance_center": [
           0.0,
           0.0
+        ],
+        "C": [
+          [
+            1.0666666666666669,
+            0.5333333333333334
+          ],
+          [
+            0.5333333333333334,
+            1.0666666666666669
+          ]
+        ],
+        "marginal_scales": [
+          1.0327955589886446,
+          1.0327955589886446
         ]
       },
       "pass": true
     },
     {
       "id": "CONTAM",
-      "description": "Contamination response: one wild outlier (1000,1000) is winsorized and the estimate moves only boundedly (rho stays near zero versus the unclipped 0.5+offset it would take under a moment estimator)",
+      "description": "One (1000, 1000) outlier moves the 16-row CORE correlation from 0.5 to 0.9260373689896785 in the 17-row winsorized fit. Unclipped Pearson is 0.9999915001444976. Winsorization limits the movement here, with substantial remaining sensitivity.",
       "expected": {
         "state": "ok",
         "reason": "none",
@@ -1507,23 +2002,23 @@
             1.0
           ]
         ],
-        "C": [
-          [
-            0.7688642534833352,
-            0.711997030405921
-          ],
-          [
-            0.711997030405921,
-            0.7688642534833352
-          ]
-        ],
-        "marginal_scales": [
-          0.8768490482878654,
-          0.8768490482878654
-        ],
         "covariance_center": [
           1,
           1
+        ],
+        "C": [
+          [
+            6.760170550588235,
+            6.260170550588235
+          ],
+          [
+            6.260170550588235,
+            6.760170550588235
+          ]
+        ],
+        "marginal_scales": [
+          2.6000327979831783,
+          2.6000327979831783
         ]
       },
       "pass": true
@@ -1570,23 +2065,23 @@
             1.0
           ]
         ],
-        "C": [
-          [
-            0.45496053264594655,
-            0.4322125060136492
-          ],
-          [
-            0.4322125060136492,
-            0.45496053264594655
-          ]
-        ],
-        "marginal_scales": [
-          0.6745076223779436,
-          0.6745076223779436
-        ],
         "covariance_center": [
           0.0,
           0.0
+        ],
+        "C": [
+          [
+            1.000050002500125,
+            0.9500475023751187
+          ],
+          [
+            0.9500475023751187,
+            1.000050002500125
+          ]
+        ],
+        "marginal_scales": [
+          1.000025000937539,
+          1.000025000937539
         ]
       },
       "pass": true
@@ -1619,23 +2114,23 @@
             1.0
           ]
         ],
-        "C": [
-          [
-            0.45496052127704917,
-            0.43210448259243894
-          ],
-          [
-            0.43210448259243894,
-            0.4547331546996994
-          ]
-        ],
-        "marginal_scales": [
-          0.6745076139503906,
-          0.6743390502556554
-        ],
         "covariance_center": [
           0.0,
           0.0
+        ],
+        "C": [
+          [
+            1.0000499775101206,
+            0.949810055794812
+          ],
+          [
+            0.949810055794812,
+            0.9995502024089161
+          ]
+        ],
+        "marginal_scales": [
+          1.0000249884428491,
+          0.9997750759090347
         ]
       },
       "pass": true
@@ -1670,6 +2165,1880 @@
       "pass": true
     }
   ],
+  "joint_models": [
+    {
+      "fit": "JOINT-HETEROGENEOUS",
+      "timescale": "inst",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "d7828d041f9ef3b03417bcfcccd61b6f27864db04cf649782ec668e38582834d",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.0,
+            "rho_effective": 0.0,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.0050251256281408,
+                0.0
+              ],
+              [
+                0.0,
+                1.0050251256281408
+              ]
+            ],
+            "marginal_scales": [
+              1.002509414234171,
+              1.002509414234171
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.0,
+            "rho_effective": 0.0,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.0050251256281408,
+                0.0
+              ],
+              [
+                0.0,
+                1.0050251256281408
+              ]
+            ],
+            "marginal_scales": [
+              1.002509414234171,
+              1.002509414234171
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.0,
+          "rho_effective": 0.0,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ],
+          "C": [
+            [
+              1.0050251256281408,
+              0.0
+            ],
+            [
+              0.0,
+              1.0050251256281408
+            ]
+          ],
+          "marginal_scales": [
+            1.002509414234171,
+            1.002509414234171
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:8bb292f68698c2404b30b52f942000d04a124ed2baa5fcd1df0111154eff6102"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "eb0e0eb60ec03b863e44e2a8cef28995730aeb35c970401a078ed146159c3738",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.8,
+            "rho_effective": 0.8,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.8
+              ],
+              [
+                0.8,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.8,
+            "rho_effective": 0.8,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.8
+              ],
+              [
+                0.8,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.8,
+          "rho_effective": 0.8,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.8
+            ],
+            [
+              0.8,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:beb4ae66f458f81f0ffe10f75e75e4f15756623ae5c531da125d663d8eb16d15"
+      }
+    },
+    {
+      "fit": "JOINT-HETEROGENEOUS",
+      "timescale": "100",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "0d32c4702bf4257da95f681b22386f2e53ca82a3824725fd218bf7bca6bb2c59",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.0,
+            "rho_effective": 0.0,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.0050251256281408,
+                0.0
+              ],
+              [
+                0.0,
+                1.0050251256281408
+              ]
+            ],
+            "marginal_scales": [
+              1.002509414234171,
+              1.002509414234171
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.0,
+            "rho_effective": 0.0,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.0050251256281408,
+                0.0
+              ],
+              [
+                0.0,
+                1.0050251256281408
+              ]
+            ],
+            "marginal_scales": [
+              1.002509414234171,
+              1.002509414234171
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.0,
+          "rho_effective": 0.0,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ],
+          "C": [
+            [
+              1.0050251256281408,
+              0.0
+            ],
+            [
+              0.0,
+              1.0050251256281408
+            ]
+          ],
+          "marginal_scales": [
+            1.002509414234171,
+            1.002509414234171
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:a693886cada6d41076abd58074d11f323a4c43a35f9e3ed0852efd236719844b"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "4fb17189117ae1737c86e039e122c7cc475a1c2f18d0ae29da24576ab026f6f8",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.8,
+            "rho_effective": 0.8,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.8
+              ],
+              [
+                0.8,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.8,
+            "rho_effective": 0.8,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.8
+              ],
+              [
+                0.8,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.8,
+          "rho_effective": 0.8,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.8
+            ],
+            [
+              0.8,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:3566da143a9cdd2f4af0d679c1bf12aadc5a72d08f143bc885c1e394fe2c0397"
+      }
+    },
+    {
+      "fit": "JOINT-1",
+      "timescale": "inst",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "ed54baf3d04d703ad3bf157ed4ffef8bc3f5b8e3296ca1dcf369552ef9dd96f8",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                0.2512562814070352,
+                0.1809045226130653
+              ],
+              [
+                0.1809045226130653,
+                0.3618090452261306
+              ]
+            ],
+            "marginal_scales": [
+              0.5012547071170855,
+              0.6015056485405026
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                0.2512562814070352,
+                0.1809045226130653
+              ],
+              [
+                0.1809045226130653,
+                0.3618090452261306
+              ]
+            ],
+            "marginal_scales": [
+              0.5012547071170855,
+              0.6015056485405026
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.6,
+          "rho_effective": 0.6,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.6
+            ],
+            [
+              0.6,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ],
+          "C": [
+            [
+              0.2512562814070352,
+              0.1809045226130653
+            ],
+            [
+              0.1809045226130653,
+              0.3618090452261306
+            ]
+          ],
+          "marginal_scales": [
+            0.5012547071170855,
+            0.6015056485405026
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:420933ef084147fa52935854eb1a108cec8dc7151daf375b9323e58f902a7619"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "2acfa4570f16c09fe8af4677ec121f1d137d1f95e38ebb3314014d677ed5bd28",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.6,
+          "rho_effective": 0.6,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.6
+            ],
+            [
+              0.6,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:7fdfcf60a265f3d38ab9a2d75ce949b27e1c7e9a6b968fac9420eaf3ff608404"
+      }
+    },
+    {
+      "fit": "JOINT-1",
+      "timescale": "100",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "b7b1ac86e7d99468f65337a7ec2bfb7ffdc789d5c35067bc908d1754b2623ad2",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                0.2512562814070352,
+                0.1809045226130653
+              ],
+              [
+                0.1809045226130653,
+                0.3618090452261306
+              ]
+            ],
+            "marginal_scales": [
+              0.5012547071170855,
+              0.6015056485405026
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                0.2512562814070352,
+                0.1809045226130653
+              ],
+              [
+                0.1809045226130653,
+                0.3618090452261306
+              ]
+            ],
+            "marginal_scales": [
+              0.5012547071170855,
+              0.6015056485405026
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.6,
+          "rho_effective": 0.6,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.6
+            ],
+            [
+              0.6,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ],
+          "C": [
+            [
+              0.2512562814070352,
+              0.1809045226130653
+            ],
+            [
+              0.1809045226130653,
+              0.3618090452261306
+            ]
+          ],
+          "marginal_scales": [
+            0.5012547071170855,
+            0.6015056485405026
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:695a5793e94192f04022a1bffc4eeda71fbb8399f36d5e105234bd587941571c"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "7fb4dc9e44cd3843457782ae7eaa0a30e4f6ad76df14b7702664d16626f9284c",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 200,
+            "rho_raw": 0.6,
+            "rho_effective": 0.6,
+            "regularized": false,
+            "R": [
+              [
+                1.0,
+                0.6
+              ],
+              [
+                0.6,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 200,
+          "rho_raw": 0.6,
+          "rho_effective": 0.6,
+          "regularized": false,
+          "R": [
+            [
+              1.0,
+              0.6
+            ],
+            [
+              0.6,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ]
+        },
+        "n_rows": 200,
+        "n_requested": 200,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:ebf50f0c038c279d1e8596f3c189e2a97f9bb3275b9bef066b85d33d714f3bf4"
+      }
+    },
+    {
+      "fit": "JOINT-2",
+      "timescale": "inst",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "470317a6c6d5bb3c7472d961545dcb18f3f3781b20626d37cc73b45e43dc49f5",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.000050002500125,
+                0.9500475023751187
+              ],
+              [
+                0.9500475023751187,
+                1.000050002500125
+              ]
+            ],
+            "marginal_scales": [
+              1.000025000937539,
+              1.000025000937539
+            ]
+          },
+          "2|2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.000050002500125,
+                0.9500475023751187
+              ],
+              [
+                0.9500475023751187,
+                1.000050002500125
+              ]
+            ],
+            "marginal_scales": [
+              1.000025000937539,
+              1.000025000937539
+            ]
+          },
+          "2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 20010,
+          "rho_raw": 0.9995501436922124,
+          "rho_effective": 0.95,
+          "regularized": true,
+          "R": [
+            [
+              1.0,
+              0.95
+            ],
+            [
+              0.95,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ],
+          "C": [
+            [
+              1.0000499775101206,
+              0.949810055794812
+            ],
+            [
+              0.949810055794812,
+              0.9995502024089161
+            ]
+          ],
+          "marginal_scales": [
+            1.0000249884428491,
+            0.9997750759090347
+          ]
+        },
+        "n_rows": 20010,
+        "n_requested": 20010,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:8ff92dcaa93d0d6a7c5b5a732f37b7f9ff684a9326c2332de9dcb2c0ef7760e5"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "663efa02470e9852a47863fcf8ee957b9986f198272b91cde20701f503d906b5",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          },
+          "2|2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          },
+          "2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 20010,
+          "rho_raw": 0.9995501436922124,
+          "rho_effective": 0.95,
+          "regularized": true,
+          "R": [
+            [
+              1.0,
+              0.95
+            ],
+            [
+              0.95,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ]
+        },
+        "n_rows": 20010,
+        "n_requested": 20010,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:52675f062481c2868f548ce2988c29179e2ae57953e4191798307b15957fdcfe"
+      }
+    },
+    {
+      "fit": "JOINT-2",
+      "timescale": "100",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "db2fd724705c615b0b332f9c93f3b526ebdd35a405e899c36730f9a12c6567e3",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.000050002500125,
+                0.9500475023751187
+              ],
+              [
+                0.9500475023751187,
+                1.000050002500125
+              ]
+            ],
+            "marginal_scales": [
+              1.000025000937539,
+              1.000025000937539
+            ]
+          },
+          "2|2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              [
+                1.000050002500125,
+                0.9500475023751187
+              ],
+              [
+                0.9500475023751187,
+                1.000050002500125
+              ]
+            ],
+            "marginal_scales": [
+              1.000025000937539,
+              1.000025000937539
+            ]
+          },
+          "2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 20010,
+          "rho_raw": 0.9995501436922124,
+          "rho_effective": 0.95,
+          "regularized": true,
+          "R": [
+            [
+              1.0,
+              0.95
+            ],
+            [
+              0.95,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ],
+          "C": [
+            [
+              1.0000499775101206,
+              0.949810055794812
+            ],
+            [
+              0.949810055794812,
+              0.9995502024089161
+            ]
+          ],
+          "marginal_scales": [
+            1.0000249884428491,
+            0.9997750759090347
+          ]
+        },
+        "n_rows": 20010,
+        "n_requested": 20010,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:a10fa441e557f531286597b08d575e41ed4b58e1a6980d06e136c9bdd9b46077"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "a49ad3aad2084a009491a0dffb5de53f6d0fbd351bb9cc591d4ebf967690e919",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          },
+          "2|2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "ok",
+            "reason": "none",
+            "n": 20000,
+            "rho_raw": 0.9998,
+            "rho_effective": 0.95,
+            "regularized": true,
+            "R": [
+              [
+                1.0,
+                0.95
+              ],
+              [
+                0.95,
+                1.0
+              ]
+            ],
+            "covariance_center": [
+              0.0,
+              0.0
+            ]
+          },
+          "2": {
+            "state": "unsupported",
+            "reason": "insufficient_cell_support",
+            "n": 10
+          }
+        },
+        "global": {
+          "state": "ok",
+          "reason": "none",
+          "n": 20010,
+          "rho_raw": 0.9995501436922124,
+          "rho_effective": 0.95,
+          "regularized": true,
+          "R": [
+            [
+              1.0,
+              0.95
+            ],
+            [
+              0.95,
+              1.0
+            ]
+          ],
+          "covariance_center": [
+            0.0,
+            0.0
+          ]
+        },
+        "n_rows": 20010,
+        "n_requested": 20010,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:b54d3b37a98572d1e1cbc55eea44adb6f18efb00ea3d98a7c945faf24270560f"
+      }
+    },
+    {
+      "fit": "JOINT-3",
+      "timescale": "inst",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "b647a98cf832cd07b4429d51e62fde220c1886a018c84065c98f780bc7327aea",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "global": {
+          "state": "unsupported",
+          "reason": "zero_marginal_spread",
+          "n": 220
+        },
+        "n_rows": 220,
+        "n_requested": 220,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:ec32e8659fc31e88b8a550382daf13970a2d186d525d4e17001cf54fcad98bc1"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "inst",
+        "partition": "development",
+        "eligible_input_sha256": "6fea493a8a9f76142913bdbea82acfd01097593cb8ee1cd97ccde4c8b643e728",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "global": {
+          "state": "unsupported",
+          "reason": "zero_marginal_spread",
+          "n": 220
+        },
+        "n_rows": 220,
+        "n_requested": 220,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:463763af45be21a8cac0a87133ab9543ec71f4ffed1558bbd8af1a33fdd563b5"
+      }
+    },
+    {
+      "fit": "JOINT-3",
+      "timescale": "100",
+      "covariance": {
+        "state": "ok",
+        "surface": "covariance",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "55cb04f7b6a0bf302cf3d98c347d69eef6bfd58d7c78c6eda8d7dc4b730f12bf",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": null
+        },
+        "cells": {
+          "0|2": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "global": {
+          "state": "unsupported",
+          "reason": "zero_marginal_spread",
+          "n": 220
+        },
+        "n_rows": 220,
+        "n_requested": 220,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "covariance:a383983bd3d88b4b0497c8ea7440e13535d8e9dd388aaad7fcbae966ba9ae951"
+      },
+      "correlation": {
+        "state": "ok",
+        "surface": "correlation",
+        "timescale": "100",
+        "partition": "development",
+        "eligible_input_sha256": "841d989e35ea49651c37363cfa5e9f9d063a36c8c410f06ace27d3a9c4553410",
+        "estimator": {
+          "joint_winsor_c": 3.0,
+          "joint_rho_clamp": 0.95,
+          "joint_min_covariance_rows": 10,
+          "id": "winsorized-median-covariance-v1",
+          "min_cell": 200,
+          "min_global": 200,
+          "directional_width_policies": {
+            "mass": "directional_by_residual_sign",
+            "sfr": "directional_by_residual_sign"
+          }
+        },
+        "cells": {
+          "0|2": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "z_only": {
+          "0": {
+            "state": "unsupported",
+            "reason": "zero_marginal_spread",
+            "n": 220
+          }
+        },
+        "global": {
+          "state": "unsupported",
+          "reason": "zero_marginal_spread",
+          "n": 220
+        },
+        "n_rows": 220,
+        "n_requested": 220,
+        "guard_reasons": [],
+        "z_bin_edges": [
+          0.3,
+          0.8,
+          1.3,
+          1.8,
+          2.3,
+          2.8,
+          5.5,
+          7.7
+        ],
+        "mag_bin_edges": [
+          12.0,
+          16.80000000000109,
+          21.600000000002183,
+          26.399999999997817,
+          31.200000000004366,
+          36.0
+        ],
+        "model_id": "correlation:8faf1bc58c8d9fbd16d05a562be9659b068ba609182db9acfaff10f3c627f8f0"
+      }
+    }
+  ],
   "mutations": {
     "M1_swap_representation": {
       "applied": true,
@@ -1686,6 +4055,7 @@
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-06b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-J5b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-J5e",
+        "algebraic_coupling_violated:delta_ssfr_100_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-R1b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-R1c",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-R1d",
@@ -1695,6 +4065,7 @@
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J5d",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J6",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J7",
+        "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-R1a",
         "case_mismatch:FX-01a:delta_mass_dex",
         "case_mismatch:FX-01c:delta_mass_dex",
@@ -1724,6 +4095,8 @@
         "case_mismatch:FX-J5d:score_joint_inst",
         "case_mismatch:FX-J5e:joint_residual_distance_100",
         "case_mismatch:FX-J5e:score_joint_100",
+        "case_mismatch:FX-JHET:score_joint_100",
+        "case_mismatch:FX-JHET:score_joint_inst",
         "case_mismatch:FX-R1a:delta_mass_dex",
         "case_mismatch:FX-R3a:delta_mass_dex",
         "case_mismatch:FX-R3b:delta_mass_dex",
@@ -1850,6 +4223,7 @@
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-06b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-J5b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-J5e",
+        "algebraic_coupling_violated:delta_ssfr_100_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-R1b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-R1c",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-R1d",
@@ -1859,6 +4233,7 @@
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J5d",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J6",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J7",
+        "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-R1a",
         "case_mismatch:FX-01a:delta_mass_dex",
         "case_mismatch:FX-01c:delta_mass_dex",
@@ -1888,6 +4263,8 @@
         "case_mismatch:FX-J5d:score_joint_inst",
         "case_mismatch:FX-J5e:joint_residual_distance_100",
         "case_mismatch:FX-J5e:score_joint_100",
+        "case_mismatch:FX-JHET:score_joint_100",
+        "case_mismatch:FX-JHET:score_joint_inst",
         "case_mismatch:FX-R1a:delta_mass_dex",
         "case_mismatch:FX-R3a:delta_mass_dex",
         "case_mismatch:FX-R3b:delta_mass_dex",
@@ -1938,12 +4315,14 @@
       "observed_reasons": [
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-J5b",
         "algebraic_coupling_violated:delta_ssfr_100_dex:FX-J5e",
+        "algebraic_coupling_violated:delta_ssfr_100_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J4",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J5b",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J5c",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J5d",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J6",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J7",
+        "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-R1a",
         "case_mismatch:FX-01a:delta_mass_dex",
         "case_mismatch:FX-02a:delta_mass_dex",
@@ -1968,6 +4347,8 @@
         "case_mismatch:FX-J5d:score_joint_inst",
         "case_mismatch:FX-J5e:joint_residual_distance_100",
         "case_mismatch:FX-J5e:score_joint_100",
+        "case_mismatch:FX-JHET:score_joint_100",
+        "case_mismatch:FX-JHET:score_joint_inst",
         "case_mismatch:FX-R1a:delta_mass_dex",
         "case_mismatch:FX-R3a:delta_mass_dex",
         "case_mismatch:FX-R3b:delta_mass_dex",
@@ -2054,6 +4435,7 @@
         "case_mismatch:FX-R3b:pop_mass_reason",
         "case_mismatch:FX-R3b:residual_mass_dex",
         "pop_mass_predicate_condition_missing:cigale.mass_err >= 0",
+        "pop_mass_predicate_condition_missing:is_finite(cigale.mass_err)",
         "pop_mass_predicate_condition_missing:is_null(cigale.mass_err) == false"
       ],
       "exit_code": 1,
@@ -2095,10 +4477,6 @@
       "observed_reasons": [
         "case_mismatch:FX-R2a:score_sfr_100",
         "case_mismatch:FX-R2a:score_sfr_100_state",
-        "case_mismatch:FX-R2d:score_sfr_100",
-        "case_mismatch:FX-R2e:score_sfr_100",
-        "case_mismatch:FX-R2f:score_sfr_100",
-        "case_mismatch:FX-R2g:score_sfr_100",
         "guard_missing:score_sfr_100:directional_width",
         "guard_missing:score_sfr_100:scale_state"
       ],
@@ -2130,7 +4508,8 @@
       "intended_reason": "pop_mass_echo_drift:error present and \u2265 0",
       "observed_reasons": [
         "pop_mass_echo_drift:> 0",
-        "pop_mass_echo_drift:error present and \u2265 0"
+        "pop_mass_echo_drift:error present and \u2265 0",
+        "pop_mass_echo_drift:with finite error"
       ],
       "exit_code": 1,
       "caught": true
@@ -2168,9 +4547,7 @@
         "case_mismatch:FX-R9d:score_mass",
         "case_mismatch:FX-R9d:score_mass_reason",
         "case_mismatch:FX-R9d:score_mass_state",
-        "case_mismatch:FX-R9e:score_mass",
-        "case_mismatch:FX-R9g:score_mass",
-        "case_mismatch:FX-R9g:score_mass_state"
+        "case_mismatch:FX-R9e:score_mass"
       ],
       "exit_code": 1,
       "caught": true
@@ -2257,6 +4634,7 @@
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J5d",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J6",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-J7",
+        "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-JHET",
         "algebraic_coupling_violated:delta_ssfr_inst_dex:FX-R1a"
       ],
       "exit_code": 1,
@@ -2340,6 +4718,7 @@
       },
       "intended_reason": "authorizing_spec_not_declared:spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06-ta-v2-design.md",
       "observed_reasons": [
+        "authorizing_spec_identity_set_mismatch",
         "authorizing_spec_not_declared:spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06-ta-v2-design.md"
       ],
       "exit_code": 1,
@@ -2404,8 +4783,6 @@
         "case_mismatch:FX-J4:score_joint_inst_state",
         "case_mismatch:FX-J5c:joint_inst_state",
         "case_mismatch:FX-J5c:joint_residual_distance_inst",
-        "case_mismatch:FX-J5c:score_joint_inst_reason",
-        "case_mismatch:FX-J5c:score_joint_inst_state",
         "case_mismatch:FX-J5d:joint_residual_distance_inst",
         "case_mismatch:FX-J5d:score_joint_inst",
         "joint_fit_partition:JOINT-1:inst:validation or holdout catalog_id 999999 in fit request"
@@ -2472,7 +4849,8 @@
       "observed_reasons": [
         "case_mismatch:FX-J4:joint_residual_distance_inst",
         "case_mismatch:FX-J5c:joint_residual_distance_inst",
-        "case_mismatch:FX-J5d:joint_residual_distance_inst"
+        "case_mismatch:FX-J5d:joint_residual_distance_inst",
+        "case_mismatch:FX-JHET:joint_inst_rho_effective"
       ],
       "exit_code": 1,
       "caught": true
@@ -2515,19 +4893,13 @@
         "case_mismatch:FX-J4:joint_inst_state",
         "case_mismatch:FX-J4:joint_inst_support_count",
         "case_mismatch:FX-J4:joint_residual_distance_inst",
-        "case_mismatch:FX-J4:score_joint_inst",
-        "case_mismatch:FX-J4:score_joint_inst_state",
         "case_mismatch:FX-J5c:joint_inst_state",
         "case_mismatch:FX-J5c:joint_residual_distance_inst",
-        "case_mismatch:FX-J5c:score_joint_inst_reason",
-        "case_mismatch:FX-J5c:score_joint_inst_state",
         "case_mismatch:FX-J5d:joint_residual_distance_inst",
-        "case_mismatch:FX-J5d:score_joint_inst",
         "case_mismatch:FX-J6:joint_inst_fallback",
         "case_mismatch:FX-J6:joint_inst_regularized",
         "case_mismatch:FX-J6:joint_inst_rho_effective",
         "case_mismatch:FX-J6:joint_inst_state",
-        "case_mismatch:FX-J6:score_joint_inst_state",
         "case_mismatch:FX-J7:joint_inst_fallback",
         "case_mismatch:FX-J7:joint_inst_reason",
         "case_mismatch:FX-J7:joint_inst_state"

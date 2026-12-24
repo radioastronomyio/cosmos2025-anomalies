@@ -279,7 +279,7 @@ class TestA13DirectionalWidths:
 
     def test_sigma_sys_solve_policy_checks(self, results):
         checks = results["sigma_sys_solve_checks"]
-        assert {c["id"] for c in checks} == {"SOLVE-1", "SOLVE-2", "SOLVE-3"}
+        assert {c["id"] for c in checks} == {f"SOLVE-{index}" for index in range(1, 9)}
         assert all(c["pass"] for c in checks)
         by_id = {c["id"]: c for c in checks}
         assert abs(by_id["SOLVE-1"]["observed"]["value"] - 0.3569053410920044) < 1e-9
@@ -1246,3 +1246,43 @@ def test_missing_recorded_local_interpreter_fails(results, tmp_path):
     execution["command_shell_safe"] = bad["command"] = command
     with pytest.raises(AssertionError, match="missing interpreter"):
         replay_invocation(bad, tmp_path / "never-written.json")
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [("drop_entry", "authorizing_spec_not_declared"),
+     ("drop_digest", "identity_manifest_schema:authorizing_specs"),
+     ("missing_archive", "identity_missing:authorizing_spec"),
+     ("altered_archive", "identity_mismatch:authorizing_spec"),
+     ("duplicate_entry", "authorizing_spec_identity_set_mismatch"),
+     ("additional_entry", "authorizing_spec_identity_set_mismatch")],
+)
+def test_amendment_archive_must_be_present_and_exact(tmp_path, monkeypatch, finite_case, change, reason):
+    from src.inspection import validate_ta_v2_design as v
+
+    contract, _, _ = finite_case
+    identity = json.loads(IDENTITY.read_text())
+    identity["tracked_evidence_files"] = []
+    specs = identity["authorizing_specs"]
+    target = specs[-1]
+    assert target["path"].endswith("p2r-06b-ta-v2-review-fixes.md")
+    monkeypatch.setattr(v, "REPO_ROOT", tmp_path)
+    for entry in specs:
+        if entry is target and change == "missing_archive":
+            continue
+        path = tmp_path / entry["path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        content = (REPO_ROOT / entry["path"]).read_bytes()
+        path.write_bytes(content + b"changed" if entry is target and change == "altered_archive" else content)
+    if change == "drop_entry":
+        specs.pop()
+    elif change == "drop_digest":
+        target.pop("sha256")
+    elif change == "duplicate_entry":
+        specs.append(dict(target))
+    elif change == "additional_entry":
+        extra = "spec/2026-10/extra.md"
+        (tmp_path / extra).write_bytes((tmp_path / target["path"]).read_bytes())
+        specs.append(dict(target, path=extra))
+    errors = v.identity_checks(identity, CONTRACT, FIXTURES, IDENTITY, contract=contract)
+    assert any(error.startswith(reason) for error in errors), errors

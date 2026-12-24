@@ -351,3 +351,9 @@ passing.
    median non-additivity of about -0.292 (fixture MATH-1), so no nonzero
    value can be read as evidence of a bimodal posterior, a degenerate
    fit, or a physical cause.
+
+## Change history
+
+| Date | Spec | Sections |
+|---|---|---|
+| 2026-12-24 | [P2R-06b](../../../spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06b-ta-v2-review-fixes.md) | Directional widths and floor isolation, joint covariance units and separate correlation support, synthetic evidence and limitations |
