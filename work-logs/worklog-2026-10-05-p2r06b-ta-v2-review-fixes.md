@@ -131,3 +131,25 @@ JOINT-1 fixture distances from independently computed residual-unit
 covariance are 1.4131205618142526 (instantaneous) and 1.896560643455823
 (100 Myr) for their specified probes. The focused suite passed 20 tests
 (206 deselected), including substitution of R for C and fallback controls.
+
+### A2.6 — independent joint populations (G2)
+
+A2.5 commit `82cb07b8da2bc78a3aba29df810aee68cb6c4618`.
+Two hundred explicit synthetic development rows reproduce the raw
+correlation of 0. The baseline fed 0 to the standardized scorer.
+The repaired fit returns standardized correlation 0.8, versus the
+independent NumPy result 0.7999999999999949, using valid directional
+widths of 1 and 3 specified on the training rows. Both actual scoring
+paths agree with the independent matrix solve. A scratch mutant reusing
+raw R fails FX-JHET on correlation and the instantaneous score.
+
+The fallback control has 220 raw pairs in the selected cell, 20
+scale-valid pairs there, and 200 at the selected redshift. Its score
+uses redshift fallback while its distance uses the cell. A second
+model has 200 raw pairs and zero scale-valid pairs and emits only
+the distance. Both directions of timescale independence passed.
+Deterministic model IDs bind the eligible input digest, bin edges,
+policy, support and fitted matrices. Scoring used frozen matrices with
+the estimator disabled. The 78 focused tests (170 deselected) include
+all ten assignment controls at each C/R timescale boundary and the
+existing marginal controls.

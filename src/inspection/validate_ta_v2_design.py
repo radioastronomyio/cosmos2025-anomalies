@@ -910,113 +910,83 @@ def evaluate_case(contract, case, scenarios):
         else None
     )
 
-    # --- joint mass-SFR candidate pair (A1.7, decision 4) ---------------
-    # Proposed surfaces: joint_residual_distance_T uses the fitted covariance
-    # C_b,T; score_joint_T uses the fitted correlation R_b,T on standardized
-    # residuals. The two matrices are distinct; substituting one for the
-    # other is a caught mutation. Marginal surfaces are untouched.
+    # Frozen covariance and correlation models are resolved independently on
+    # the same bin grid. Neither scoring path adds the evaluation row to a fit.
     joint_models = scenario.get("_joint_models") or {}
-    tau_mass, tau_mass_state, _ = directional_scale(
-        outputs["residual_mass_dex"], outputs["delta_mass_dex"],
-        outputs["sigma_mass_lp_lo_dex"], outputs["sigma_mass_lp_hi_dex"],
-        outputs["sigma_mass_cig_dex"], outputs["sigma_sys_mass_dex"],
-        ["directional_width"], mass_policy,
-    )
-    taus = {}
-    for suffix, residual_sfr_name, delta_sfr_name in [
-        ("inst", "residual_sfr_inst_dex", "delta_sfr_inst_dex"),
-        ("100", "residual_sfr_100_dex", "delta_sfr_100_dex"),
-    ]:
-        taus[suffix] = directional_scale(
-            outputs[residual_sfr_name], outputs[delta_sfr_name],
-            outputs["sigma_sfr_lp_lo_dex"], outputs["sigma_sfr_lp_hi_dex"],
-            outputs[f"sigma_sfr_cig_{suffix}_dex"], outputs[f"sigma_sys_sfr_{suffix}_dex"],
-            ["directional_width"], sfr_policy,
+    components = {
+        "mass": (outputs["mass_scale_state"], outputs["mass_scale_reason"],
+                 outputs["delta_mass_dex"], outputs["sigma_mass_lp_lo_dex"],
+                 outputs["sigma_mass_lp_hi_dex"], outputs["sigma_mass_cig_dex"],
+                 scenario.get("sigma_sys_mass_dex"), mass_policy),
+    }
+    for suffix in ("inst", "100"):
+        components[suffix] = (
+            outputs[f"sfr_{suffix}_scale_state"], outputs[f"sfr_{suffix}_scale_reason"],
+            outputs[f"delta_sfr_{suffix}_dex"], outputs["sigma_sfr_lp_lo_dex"],
+            outputs["sigma_sfr_lp_hi_dex"], outputs[f"sigma_sfr_cig_{suffix}_dex"],
+            scenario.get(f"sigma_sys_sfr_{suffix}_dex"), sfr_policy,
         )
 
-    for suffix, residual_sfr_name in [
-        ("inst", "residual_sfr_inst_dex"),
-        ("100", "residual_sfr_100_dex"),
-    ]:
-        distance_name = f"joint_residual_distance_{suffix}"
-        score_name = f"score_joint_{suffix}"
-        decl_distance = output_decl(contract, distance_name) or {}
-        requires = decl_distance.get("requires_timescales") or ["mass", suffix]
-        member = outputs["pop_mass"] and all(
-            outputs.get(f"pop_sfr_{t}") for t in requires if t != "mass"
+    def joint_component(residual, component):
+        state, reason, delta, lo, hi, cig, systematic, policy = components[component]
+        if state != "point_valid":
+            return None, state, reason
+        return evaluate_directional_score(
+            residual, delta, lo, hi, cig, systematic,
+            ("directional_width", "combined_scale_guard"), policy,
         )
-        model = joint_models.get(suffix)
-        r = (outputs.get("residual_mass_dex"), outputs.get(residual_sfr_name))
-        distance_value, score_value = None, None
-        support_count = fallback_label = rho_raw = rho_eff = regularized = None
-        score_state = score_reason = None
-        requested = None
-        if not member:
-            state, reason = "not_in_population", "not_in_population"
-        elif r[0] is None or r[1] is None:
-            state, reason = "unsupported", "residual_unavailable"
-        elif not model or model.get("state", "ok") != "ok":
-            state, reason = "unsupported", "covariance_model_absent"
-        else:
-            z_rec = record.get("lephare.zpdf_med")
-            mag_rec = record.get("photometry_primary.mag_auto_f444w")
-            zi = _bin_index(z_rec, model["z_bin_edges"]) if z_rec is not None else None
-            mi = _bin_index(mag_rec, model["mag_bin_edges"]) if mag_rec is not None else None
-            requested = f"{zi}|{mi}" if zi is not None and mi is not None else None
-            cell_fit = model["cells"].get(requested) if requested else None
-            z_fit = model["z_only"].get(str(zi)) if zi is not None else None
-            if cell_fit and cell_fit.get("state") == "ok":
-                fit, fallback_label = cell_fit, "cell"
-            elif z_fit and z_fit.get("state") == "ok":
-                fit, fallback_label = z_fit, "z_fallback"
-            elif model["global"].get("state") == "ok":
-                fit, fallback_label = model["global"], "global_fallback"
+
+    for suffix in ("inst", "100"):
+        pair = (outputs["residual_mass_dex"], outputs[f"residual_sfr_{suffix}_dex"])
+        for standardized in (False, True):
+            if standardized:
+                output_name = f"score_joint_{suffix}"
+                prefix = output_name
+                inferred_surface = "correlation"
             else:
-                fit, fallback_label = None, "unsupported"
-            if not fit:
-                state, reason = "unsupported", model["global"].get(
-                    "reason", "covariance_model_unsupported"
-                )
+                output_name = f"joint_residual_distance_{suffix}"
+                prefix = f"joint_{suffix}"
+                inferred_surface = "covariance"
+            declaration = output_decl(contract, output_name) or {}
+            requires = declaration.get("requires_timescales", ["mass", suffix])
+            member = outputs["pop_mass"] and all(
+                outputs[f"pop_sfr_{t}"] for t in requires if t != "mass"
+            )
+            surface = declaration.get("matrix_source", inferred_surface)
+            model = joint_models.get(suffix, {}).get(surface)
+            vector, value = pair, None
+            fit, fallback, requested = None, None, None
+            if not member:
+                state, reason = "not_in_population", "not_in_population"
+            elif not all(map(finite_number, pair)):
+                state, reason = "unsupported", "residual_unavailable"
             else:
-                matrix = fit["R"] if decl_distance.get("matrix_source") == "correlation" else fit["C"]
-                distance_value = mahalanobis(r, matrix)
-                if distance_value is None:
-                    state, reason = "unsupported", "singular_covariance"
-                else:
-                    state, reason = "point_valid", "none"
-                    support_count = fit.get("n")
-                    rho_raw = fit.get("rho_raw")
-                    rho_eff = fit.get("rho_effective")
-                    regularized = fit.get("regularized")
-                    tau_sfr = taus[suffix][0]
-                    if outputs["mass_scale_state"] != "point_valid":
-                        score_state = outputs["mass_scale_state"]
-                        score_reason = outputs["mass_scale_reason"]
-                    elif outputs[f"sfr_{suffix}_scale_state"] != "point_valid":
-                        score_state = outputs[f"sfr_{suffix}_scale_state"]
-                        score_reason = outputs[f"sfr_{suffix}_scale_reason"]
-                    elif tau_mass is None or tau_sfr is None or tau_mass_state != "point_valid" \
-                            or taus[suffix][1] != "point_valid":
-                        score_state, score_reason = "unsupported_scale", "directional_scale_unavailable"
+                state, reason = "point_valid", "none"
+                if standardized:
+                    zn, state, reason = joint_component(pair[0], "mass")
+                    if state == "point_valid":
+                        zs, state, reason = joint_component(pair[1], suffix)
+                        vector = (zn, zs)
+                fit, fallback, requested = select_joint_fit(model, record)
+                if state == "point_valid":
+                    if fit is None:
+                        state, reason = "unsupported", f"{surface}_model_absent"
+                    elif fit["state"] != "ok":
+                        state, reason = "unsupported", fit["reason"]
                     else:
-                        z_vec = (r[0] / tau_mass, r[1] / tau_sfr)
-                        score_value = mahalanobis(z_vec, fit["R"])
-                        if score_value is None:
-                            score_state, score_reason = "unsupported", "singular_correlation"
-                        else:
-                            score_state, score_reason = "point_valid", "none"
-        outputs[distance_name] = distance_value
-        outputs[score_name] = score_value
-        outputs[f"joint_{suffix}_state"] = state if score_state is None else state
-        outputs[f"joint_{suffix}_reason"] = reason
-        outputs[f"joint_{suffix}_support_count"] = support_count
-        outputs[f"joint_{suffix}_fallback"] = fallback_label
-        outputs[f"joint_{suffix}_rho_raw"] = rho_raw
-        outputs[f"joint_{suffix}_rho_effective"] = rho_eff
-        outputs[f"joint_{suffix}_regularized"] = regularized
-        outputs[f"score_joint_{suffix}_state"] = score_state if score_state is not None else state
-        outputs[f"score_joint_{suffix}_reason"] = score_reason if score_reason is not None else reason
-        outputs[f"joint_{suffix}_requested_cell"] = requested
+                        matrix = fit["R" if surface == "correlation" else "C"]
+                        value = mahalanobis(vector, matrix)
+                        if value is None:
+                            state, reason = "unsupported", f"singular_{surface}"
+            outputs[output_name] = value
+            outputs[f"{prefix}_state"] = state
+            outputs[f"{prefix}_reason"] = reason
+            outputs[f"{prefix}_requested_cell"] = requested
+            outputs[f"{prefix}_support_count"] = fit.get("n") if fit else None
+            outputs[f"{prefix}_fallback"] = fallback
+            outputs[f"{prefix}_model_id"] = model.get("model_id") if model else None
+            for key in ("rho_raw", "rho_effective", "regularized"):
+                outputs[f"{prefix}_{key}"] = fit.get(key) if fit else None
     # AI NOTE: the sSFR score is unsupported by declared evidence (unknown
     # mass-SFR error correlation); it stays NULL rather than assuming
     # independence, per the contract's unsupported_correlated_errors state.
@@ -1382,7 +1352,7 @@ def mahalanobis(residual, matrix):
     return score if math.isfinite(score) else None
 
 
-def winsorized_covariance(pairs, constants):
+def winsorized_covariance(pairs, constants, *, correlation_only=False):
     """The one declared robust covariance/correlation estimator (A1.7).
 
     Complete procedure (winsorized-median-covariance-v1): componentwise
@@ -1432,12 +1402,7 @@ def winsorized_covariance(pairs, constants):
     if not math.isfinite(rho_raw):
         return {"state": "unsupported", "reason": "nonfinite_covariance_input", "n": n}
     rho_eff = math.copysign(min(abs(rho_raw), rho_clamp), rho_raw)
-    s0, s1 = mad_x * math.sqrt(sxx), mad_y * math.sqrt(syy)
-    variances = (s0 * s0, s1 * s1)
-    cross = rho_eff * s0 * s1
-    if not all(map(finite_number, (*variances, cross))) or min(variances) <= 0:
-        return {"state": "unsupported", "reason": "covariance_numeric_range", "n": n}
-    return {
+    estimate = {
         "state": "ok",
         "reason": "none",
         "n": n,
@@ -1445,10 +1410,17 @@ def winsorized_covariance(pairs, constants):
         "rho_effective": rho_eff,
         "regularized": rho_eff != rho_raw,
         "R": [[1.0, rho_eff], [rho_eff, 1.0]],
-        "C": [[variances[0], cross], [cross, variances[1]]],
-        "marginal_scales": [s0, s1],
         "covariance_center": [mx, my],
     }
+    if correlation_only:
+        return estimate
+    s0, s1 = mad_x * math.sqrt(sxx), mad_y * math.sqrt(syy)
+    variances = (s0 * s0, s1 * s1)
+    cross = rho_eff * s0 * s1
+    if not all(map(finite_number, (*variances, cross))) or min(variances) <= 0:
+        return {"state": "unsupported", "reason": "covariance_numeric_range", "n": n}
+    estimate.update(C=[[variances[0], cross], [cross, variances[1]]], marginal_scales=[s0, s1])
+    return estimate
 
 
 def expand_joint_rows(spec):
@@ -1465,6 +1437,7 @@ def expand_joint_rows(spec):
                 "photometry_primary.mag_auto_f444w": block["photometry_primary.mag_auto_f444w"],
                 "residual_mass_dex": block["residual_mass_dex"],
                 "residual_sfr_T_dex": block["residual_sfr_T_dex"],
+                "scale_components": block.get("scale_components", spec.get("scale_components")),
             })
             next_id += 1
     return rows
@@ -1496,14 +1469,18 @@ def fit_systematic_floor(rows, assignments, constants):
 _JOINT_FIT_INJECTIONS = []
 
 
-def fit_joint_model(fit_spec, grid, constants, fit_name=None, timescale=None):
-    """Fit the per-timescale joint model on synthetic rows under the grid.
+def fit_covariance_model(fit_spec, grid, constants, fit_name=None, timescale=None):
+    """Fit residual-unit C on explicitly assigned development residual pairs."""
+    return _fit_joint_model(fit_spec, grid, constants, fit_name, timescale, "covariance", None)
 
-    The declared cell grid comes from the development-only binning rule
-    (the referenced construction's edges); support is counted on this
-    timescale's own eligible rows; the hierarchy is cell -> z-only ->
-    global, each at joint_min_cell_support / joint_min_global_support.
-    """
+
+def fit_correlation_model(fit_spec, grid, constants, policies, fit_name=None, timescale=None):
+    """Fit R on explicitly assigned, directionally standardized development pairs."""
+    return _fit_joint_model(fit_spec, grid, constants, fit_name, timescale, "correlation", policies)
+
+
+def _fit_joint_model(fit_spec, grid, constants, fit_name, timescale, surface, policies):
+    """Apply the shared partition guard and fixed support hierarchy before fitting."""
     min_cell = int(constants.get("joint_min_cell_support", 200))
     min_global = int(constants.get("joint_min_global_support", 200))
     rows = expand_joint_rows(fit_spec)
@@ -1519,37 +1496,101 @@ def fit_joint_model(fit_spec, grid, constants, fit_name=None, timescale=None):
         return {"state": "invalid", "reason": "partition_guard_failed", "guard_reasons": guard_reasons}
     z_edges = grid["z_bin_edges"]
     mag_edges = grid["mag_bin_edges"]
-    cells, z_only = {}, {}
-    for row in rows:
-        zi = _bin_index(row["lephare.zpdf_med"], z_edges)
-        mi = _bin_index(row["photometry_primary.mag_auto_f444w"], mag_edges)
-        if zi is None or mi is None:
-            continue
+    cells, z_only, eligible = {}, {}, []
+    for row in sorted(rows, key=lambda row: row["catalog_id"]):
         pair = (row["residual_mass_dex"], row["residual_sfr_T_dex"])
-        cells.setdefault(f"{zi}|{mi}", {})[row["catalog_id"]] = pair
-        z_only.setdefault(str(zi), {})[row["catalog_id"]] = pair
-    global_pairs = list({r["catalog_id"]: (r["residual_mass_dex"], r["residual_sfr_T_dex"])
-                         for r in rows}.values())
-    global_fit = winsorized_covariance(global_pairs, constants) if len(global_pairs) >= min_global else {
-        "state": "unsupported", "reason": "insufficient_global_support", "n": len(global_pairs)}
+        if not all(map(finite_number, pair)):
+            continue
+        provenance = {key: row[key] for key in (
+            "catalog_id", "lephare.zpdf_med", "photometry_primary.mag_auto_f444w",
+            "residual_mass_dex", "residual_sfr_T_dex",
+        )}
+        if surface == "correlation":
+            components = row.get("scale_components") or {}
+            taus = []
+            for axis, residual in zip(("mass", "sfr"), pair, strict=True):
+                terms = components.get(axis) or {}
+                widths = (terms.get("lo"), terms.get("hi"))
+                if not all(finite_number(w) and w >= 0 for w in widths):
+                    taus.append(None)
+                    continue
+                # These are synthetic width/error terms for an eligible
+                # point pair. A missing floor or component cannot supply a z.
+                tau, _, _ = directional_scale(
+                    residual, terms.get("delta", residual),
+                    terms.get("lo"), terms.get("hi"),
+                    terms.get("cigale"), terms.get("systematic"),
+                    ("directional_width", "combined_scale_guard"), policies[axis],
+                )
+                taus.append(tau)
+            if any(tau is None for tau in taus):
+                continue
+            pair = tuple(r / tau for r, tau in zip(pair, taus, strict=True))
+            if not all(map(finite_number, pair)):
+                continue
+            provenance.update(scale_components=components, directional_scales=taus)
+        provenance["fit_pair"] = pair
+        eligible.append(provenance)
+        z, mag = row["lephare.zpdf_med"], row["photometry_primary.mag_auto_f444w"]
+        zi = _bin_index(z, z_edges) if finite_number(z) else None
+        mi = _bin_index(mag, mag_edges) if finite_number(mag) else None
+        if zi is not None:
+            z_only.setdefault(str(zi), []).append(pair)
+            if mi is not None:
+                cells.setdefault(f"{zi}|{mi}", []).append(pair)
+
+    def estimate(pairs, minimum, reason):
+        if len(pairs) < minimum:
+            return {"state": "unsupported", "reason": reason, "n": len(pairs)}
+        return winsorized_covariance(pairs, constants, correlation_only=surface == "correlation")
+
+    estimator = {name: constants.get(name, default) for name, default in {
+        "joint_winsor_c": 3.0, "joint_rho_clamp": .95, "joint_min_covariance_rows": 10,
+    }.items()}
+    estimator.update(id="winsorized-median-covariance-v1", min_cell=min_cell,
+                     min_global=min_global, directional_width_policies=policies)
     model = {
-        "state": "ok", "cells": {}, "z_only": {}, "global": global_fit,
-        "n_rows": len(rows), "guard_reasons": guard_reasons,
-        "z_bin_edges": z_edges, "mag_bin_edges": mag_edges,
+        "state": "ok",
+        "surface": surface,
+        "timescale": timescale,
+        "partition": "development",
+        "eligible_input_sha256": record_digest(eligible),
+        "estimator": estimator,
+        "cells": {key: estimate(members, min_cell, "insufficient_cell_support")
+                  for key, members in cells.items()},
+        "z_only": {key: estimate(members, min_cell, "insufficient_cell_support")
+                   for key, members in z_only.items()},
+        "global": estimate([row["fit_pair"] for row in eligible], min_global, "insufficient_global_support"),
+        "n_rows": len(eligible),
+        "n_requested": len(rows),
+        "guard_reasons": guard_reasons,
+        "z_bin_edges": z_edges,
+        "mag_bin_edges": mag_edges,
     }
-    for key, members in cells.items():
-        if len(members) >= min_cell:
-            model["cells"][key] = winsorized_covariance(list(members.values()), constants)
-        else:
-            model["cells"][key] = {"state": "unsupported", "reason": "insufficient_cell_support",
-                                   "n": len(members)}
-    for key, members in z_only.items():
-        if len(members) >= min_cell:
-            model["z_only"][key] = winsorized_covariance(list(members.values()), constants)
-        else:
-            model["z_only"][key] = {"state": "unsupported", "reason": "insufficient_cell_support",
-                                    "n": len(members)}
+    model["model_id"] = f"{surface}:{record_digest(model)}"
     return model
+
+
+def record_digest(record):
+    return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def select_joint_fit(model, record):
+    """Return the supported fit or the global failure and its own support count."""
+    if not model or model.get("state") != "ok":
+        return None, None, None
+    z, mag = record.get("lephare.zpdf_med"), record.get("photometry_primary.mag_auto_f444w")
+    zi = _bin_index(z, model["z_bin_edges"]) if finite_number(z) else None
+    mi = _bin_index(mag, model["mag_bin_edges"]) if finite_number(mag) else None
+    requested = f"{zi}|{mi}" if zi is not None and mi is not None else None
+    for label, fit in [
+        ("cell", model["cells"].get(requested)),
+        ("z_fallback", model["z_only"].get(str(zi))),
+        ("global_fallback", model["global"]),
+    ]:
+        if fit and fit["state"] == "ok":
+            return fit, label, requested
+    return model["global"], "unsupported", requested
 
 
 def check_joint_kernel_checks(fixtures):
@@ -2121,16 +2162,19 @@ def run_validation(contract, fixtures, identity, paths):
             scenario["_built_model"] = built_models[scenario["construction"]]
     constants_all = {c["name"]: c["value"] for c in contract["declared_constants"]}
     joint_models = {}
+    policies = {axis: contract["scales"][f"{axis}_scale"]["width_selection"]["policy"]
+                for axis in ("mass", "sfr")}
     for name, fit in fixtures.get("joint_fits", {}).items():
         grid = built_models[fit["grid_from"]]
         for timescale, spec in fit["per_timescale"].items():
             request = synthetic_fit_request(spec, expand_joint_rows)
             if grid["state"] == "ok":
-                model = fit_joint_model(request, grid, constants_all, fit_name=name, timescale=timescale)
+                covariance = fit_covariance_model(request, grid, constants_all, name, timescale)
+                correlation = fit_correlation_model(request, grid, constants_all, policies, name, timescale)
             else:
-                model = {"state": "invalid", "reason": "invalid_center_grid"}
-            joint_models[(name, timescale)] = model
-            for reason in model.get("guard_reasons", []):
+                covariance = correlation = {"state": "invalid", "reason": "invalid_center_grid"}
+            joint_models[(name, timescale)] = {"covariance": covariance, "correlation": correlation}
+            for reason in sorted(set(covariance.get("guard_reasons", []) + correlation.get("guard_reasons", []))):
                 failures.append(f"joint_fit_partition:{name}:{timescale}:{reason}")
     for scenario in scenarios.values():
         if scenario.get("joint_fits"):
@@ -2154,6 +2198,9 @@ def run_validation(contract, fixtures, identity, paths):
             failures.append(f"case_mismatch:{case['id']}:{key}")
         failures.extend(check_algebraic_couplings(contract, outputs, case["id"]))
         observed = {key: outputs.get(key) for key in case["expect"]}
+        if scenarios[case["scenario"]].get("_joint_models"):
+            observed.update({key: value for key, value in outputs.items()
+                             if key.startswith(("joint_", "score_joint_"))})
         case_results.append(
             {"id": case["id"], "description": case["description"], "expected": case["expect"],
              "observed": observed, "pass": not mismatches}
@@ -2196,7 +2243,7 @@ def run_validation(contract, fixtures, identity, paths):
     joint_fit_request_results = []
     for request in fixtures.get("joint_fit_requests", []):
         grid = {"z_bin_edges": [0, 6], "mag_bin_edges": [0, 40]}
-        model = fit_joint_model(request, grid, constants_all)
+        model = fit_covariance_model(request, grid, constants_all)
         reasons = model["guard_reasons"]
         expected = request["expect"]
         ok = (not reasons) if expected == "accepted" else bool(reasons)
@@ -2218,7 +2265,7 @@ def run_validation(contract, fixtures, identity, paths):
                 [tuple(p) for p in check["pairs"]], constants_all
             )
         else:
-            model = joint_models[(check["fit"], check["timescale"])]
+            model = joint_models[(check["fit"], check["timescale"])][check.get("surface", "covariance")]
             level = check["level"]
             if model["state"] != "ok":
                 outcome = model
@@ -2252,7 +2299,9 @@ def run_validation(contract, fixtures, identity, paths):
     failures.extend(identity_checks(identity, *paths, contract=contract))
     del _JOINT_FIT_INJECTIONS[:]
     return (failures, case_results, fit_results, solve_results, math_results,
-            demo_results, kernel_results, joint_fit_check_results, joint_fit_request_results)
+            demo_results, kernel_results, joint_fit_check_results, joint_fit_request_results,
+            [{"fit": name, "timescale": time, **models}
+             for (name, time), models in joint_models.items()])
 
 
 # =============================================================================
@@ -2304,7 +2353,7 @@ def main(argv=None):
             action, description, intended = record["action"], record["description"], record["intended_reason"]
         (failures, case_results, fit_results, solve_results, math_results,
          demo_results, kernel_results, joint_fit_check_results,
-         joint_fit_request_results) = run_validation(
+         joint_fit_request_results, joint_model_results) = run_validation(
             mutated_contract, fixtures, mutated_identity,
             (contract_path, fixtures_path, identity_path),
         )
@@ -2331,7 +2380,7 @@ def main(argv=None):
 
     (failures, case_results, fit_results, solve_results, math_results,
      demo_results, kernel_results, joint_fit_check_results,
-     joint_fit_request_results) = run_validation(
+     joint_fit_request_results, joint_model_results) = run_validation(
         contract, fixtures, identity, (contract_path, fixtures_path, identity_path)
     )
     exit_code = 1 if failures else 0
@@ -2382,6 +2431,7 @@ def main(argv=None):
         "joint_kernel_checks": kernel_results,
         "joint_fit_checks": joint_fit_check_results,
         "joint_fit_requests": joint_fit_request_results,
+        "joint_models": joint_model_results,
         "mutations": mutation_records,
         "failures": sorted(set(failures)),
     }

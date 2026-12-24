@@ -646,6 +646,14 @@ outputs:
   - {name: joint_inst_regularized, kind: support_flag, rankable: false}
   - {name: score_joint_inst_state, kind: state, rankable: false}
   - {name: score_joint_inst_reason, kind: reason, rankable: false}
+  - {name: score_joint_inst_fallback, kind: support_flag, rankable: false}
+  - {name: score_joint_inst_support_count, kind: support_flag, rankable: false}
+  - {name: score_joint_inst_rho_raw, kind: uncertainty, rankable: false}
+  - {name: score_joint_inst_rho_effective, kind: uncertainty, rankable: false}
+  - {name: score_joint_inst_regularized, kind: support_flag, rankable: false}
+  - {name: score_joint_inst_model_id, kind: identity, rankable: false}
+  - {name: score_joint_inst_requested_cell, kind: support_flag, rankable: false}
+  - {name: joint_inst_model_id, kind: identity, rankable: false}
   - {name: joint_100_state, kind: state, rankable: false}
   - {name: joint_100_reason, kind: reason, rankable: false}
   - {name: joint_100_support_count, kind: support_flag, rankable: false}
@@ -656,9 +664,17 @@ outputs:
   - {name: joint_100_regularized, kind: support_flag, rankable: false}
   - {name: score_joint_100_state, kind: state, rankable: false}
   - {name: score_joint_100_reason, kind: reason, rankable: false}
+  - {name: score_joint_100_fallback, kind: support_flag, rankable: false}
+  - {name: score_joint_100_support_count, kind: support_flag, rankable: false}
+  - {name: score_joint_100_rho_raw, kind: uncertainty, rankable: false}
+  - {name: score_joint_100_rho_effective, kind: uncertainty, rankable: false}
+  - {name: score_joint_100_regularized, kind: support_flag, rankable: false}
+  - {name: score_joint_100_model_id, kind: identity, rankable: false}
+  - {name: score_joint_100_requested_cell, kind: support_flag, rankable: false}
+  - {name: joint_100_model_id, kind: identity, rankable: false}
   - {name: joint_covariance_model_id, kind: identity, rankable: false,
       value: winsorized-median-covariance-v1,
-      note: "identifies the estimator feeding both joint surfaces; inherited center/scale identities are center_model_id and scale_model_id"}
+      note: "identifies the shared estimator family; per-surface model IDs bind eligible inputs, fit policy, grid and effective matrices"}
 
   # fit-quality context block (context only; never predictors, never ranked)
   - {name: ctx_chi2_lephare_total, kind: context_passthrough, source: lephare.chi2_best,
@@ -745,7 +761,9 @@ joint_surfaces:
     minimum_support: "cell and z-only levels at joint_min_cell_support unique eligible sources; global at joint_min_global_support; fewer rows than joint_min_covariance_rows is insufficient_covariance_support"
     fallback_hierarchy: "supported cell -> z-only cell -> global, each on this timescale's own eligible population, counted separately per timescale; mass-only support is never borrowed and the two SFR timescales never require each other"
     degeneracy: "zero or non-finite marginal spread, non-finite inputs, or failed estimation produce explicit unsupported states; no covariance is invented"
-    fit_population: "development-only POP-MASS intersected with the per-timescale POP-SFR-T residual population"
+    covariance_fit_population: "explicit development POP-MASS intersected with the per-timescale POP-SFR-T eligible raw residual population"
+    correlation_fit_population: "separate fit on z_i = (r_mass_i / tau_mass_i, r_sfr_i / tau_sfr_i) for explicit development rows with both directional scales valid"
+    fit_identity: "C and R resolve cell, redshift-only and global fits separately. Each model ID binds its purpose, timescale, grid, eligible input digest, estimator policy and effective fit matrices."
   domain:
     joint_residual_distance_T: "requires POP-MASS intersected with POP-SFR-T, both residuals, and a supported covariance; dimensionless (residuals in dex, covariance entries in dex squared); a covariance-normalized distance computed from unstandardized residuals, not a distance in dex and not a replacement for the magnitude of a marginal residual"
     score_joint_T: "additionally requires both valid directional scales (A1.3 widths plus the declared CIGALE/systematic terms); the unit diagonal of R is an estimation convention, not an assertion that every z component has empirical variance one; cross-code and within-code mass-SFR correlations remain unknown"

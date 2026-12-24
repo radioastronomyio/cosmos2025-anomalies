@@ -807,7 +807,7 @@ def test_zero_residual_with_positive_widths_scores_zero_in_both_joint_paths(fini
     })
     case = dict(original, record=record)
     model = {
-        "z_bin_edges": [0, 1], "mag_bin_edges": [0, 40], "cells": {}, "z_only": {},
+        "state": "ok", "z_bin_edges": [0, 1], "mag_bin_edges": [0, 40], "cells": {}, "z_only": {},
         "global": {"state": "ok", "n": 200, "C": [[2, .5], [.5, 2]], "R": [[1, .25], [.25, 1]]},
     }
     scenarios = dict(original_scenarios)
@@ -815,7 +815,7 @@ def test_zero_residual_with_positive_widths_scores_zero_in_both_joint_paths(fini
     scenarios[case["scenario"]] = {
         "model_kind": "C0-constant", "constant_value": 0,
         "sigma_sys_mass_dex": 0, "sigma_sys_sfr_inst_dex": 0, "sigma_sys_sfr_100_dex": 0,
-        "_joint_models": {"inst": model, "100": model},
+        "_joint_models": {t: {"covariance": model, "correlation": model} for t in ("inst", "100")},
     }
     outcomes = evaluate_case(contract, case, scenarios)
     assert outcomes["score_mass_state"] == "point_valid"
@@ -862,7 +862,7 @@ def test_zero_residual_does_not_bypass_width_guards(width, reason):
      ("validation", "validation or holdout"), ("holdout", "validation or holdout"),
      ("duplicate_row", "duplicate training rows"), ("development", None)],
 )
-@pytest.mark.parametrize("fitter", ["center", "scale", "joint_inst", "joint_100"])
+@pytest.mark.parametrize("fitter", ["center", "scale", "covariance_inst", "covariance_100", "correlation_inst", "correlation_100"])
 def test_fit_boundaries_guard_before_estimation(finite_case, monkeypatch, fitter, problem, diagnostic):
     from src.inspection import validate_ta_v2_design as v
 
@@ -872,7 +872,9 @@ def test_fit_boundaries_guard_before_estimation(finite_case, monkeypatch, fitter
     rows = [{"catalog_id": cid, "residual": residual, "base_scale": .1,
              "lephare.zpdf_med": .5 + cid, "photometry_primary.mag_auto_f444w": 20 + cid,
              "delta_mass_dex": residual, "residual_mass_dex": residual,
-             "residual_sfr_T_dex": residual}
+             "residual_sfr_T_dex": residual,
+             "scale_components": {axis: {"lo": 1, "hi": 1, "cigale": 0, "systematic": 0}
+                                  for axis in ("mass", "sfr")}}
             for cid, residual in [(1, -2), (2, 2)]]
     assignments = [{"catalog_id": cid, "split": "development"} for cid in (1, 2)]
     if problem in ("unknown", "validation", "holdout"):
@@ -912,7 +914,12 @@ def test_fit_boundaries_guard_before_estimation(finite_case, monkeypatch, fitter
     else:
         spy("winsorized_covariance")
         grid = {"z_bin_edges": [0, 6], "mag_bin_edges": [0, 40]}
-        model = v.fit_joint_model(spec, grid, constants, timescale=fitter.removeprefix("joint_"))
+        surface, timescale = fitter.split("_")
+        if surface == "covariance":
+            model = v.fit_covariance_model(spec, grid, constants, timescale=timescale)
+        else:
+            policies = {axis: "directional_by_residual_sign" for axis in ("mass", "sfr")}
+            model = v.fit_correlation_model(spec, grid, constants, policies, timescale=timescale)
         reasons = model["guard_reasons"]
     if diagnostic is None:
         assert called and not reasons
@@ -947,3 +954,90 @@ def test_covariance_residual_units_and_score_are_affine_equivariant(clamp, scale
         assert np.asarray(fitted["C"]) == pytest.approx(empirical * np.outer(transform, transform))
         assert v.mahalanobis((probe * transform).tolist(), fitted["C"]) == pytest.approx(independent_score)
         assert fitted["n"] == len(core)
+
+
+def test_distinct_joint_fits_and_standardized_oracle(results):
+    import numpy as np
+
+    fixture = json.loads(FIXTURES.read_text())["joint_fits"]["JOINT-HETEROGENEOUS"]
+    blocks = fixture["per_timescale"]["inst"]["row_blocks"]
+    raw = np.array([[b["residual_mass_dex"], b["residual_sfr_T_dex"]]
+                    for b in blocks for _ in range(b["repeat"])])
+    same_sign = raw[:, 0] == raw[:, 1]
+    standardized = raw / np.where(same_sign, 1, 3)[:, None]
+    expected = np.corrcoef(standardized, rowvar=False)
+    assert expected[0, 1] == pytest.approx(.8)
+    case = next(c["observed"] for c in results["cases"] if c["id"] == "FX-JHET")
+    for time, probe in [("inst", [.5, .5]), ("100", [.5, .25])]:
+        model = next(m for m in results["joint_models"]
+                     if m["fit"] == "JOINT-HETEROGENEOUS" and m["timescale"] == time)
+        covariance, correlation = model["covariance"], model["correlation"]
+        assert covariance["global"]["rho_raw"] == pytest.approx(0)
+        assert np.array(correlation["global"]["R"]) == pytest.approx(expected)
+        assert covariance["eligible_input_sha256"] != correlation["eligible_input_sha256"]
+        assert case[f"score_joint_{time}_model_id"] == correlation["model_id"]
+        assert case[f"joint_{time}_model_id"] == covariance["model_id"]
+        assert case[f"score_joint_{time}"] == pytest.approx(
+            np.sqrt(np.array(probe) @ np.linalg.solve(expected, probe))
+        )
+
+
+def test_joint_support_and_fallback_are_independent(finite_case, monkeypatch):
+    import copy
+    from src.inspection import validate_ta_v2_design as v
+
+    fixtures = json.loads(FIXTURES.read_text())
+    contract, _, _ = finite_case
+    scenario = fixtures["declared_center_scenarios"]["SYNTH-JHET"]
+    case = next(c for c in fixtures["cases"] if c["id"] == "FX-JHET")
+    raw_spec = fixtures["joint_fits"]["JOINT-HETEROGENEOUS"]["per_timescale"]["inst"]
+    grid = {"z_bin_edges": [0, 1, 6], "mag_bin_edges": [0, 22, 40]}
+    policies = {axis: "directional_by_residual_sign" for axis in ("mass", "sfr")}
+
+    def fitted(rows, time):
+        req = v.synthetic_fit_request(rows, v.expand_joint_rows)
+        return {"covariance": v.fit_covariance_model(req, grid, {}, timescale=time),
+                "correlation": v.fit_correlation_model(req, grid, {}, policies, timescale=time)}
+
+    no_scale = copy.deepcopy(raw_spec)
+    for b in no_scale["row_blocks"]:
+        b["scale_components"]["mass"]["systematic"] = None
+    raw_only = fitted(no_scale, "100")
+    assert raw_only["covariance"]["global"]["n"] == 200
+    assert raw_only["correlation"]["global"]["n"] == 0
+    assert "R" not in raw_only["correlation"]["global"]
+    assert raw_only == fitted(no_scale, "100")
+
+    # Twenty scale-valid rows land in the probe cell. The remaining valid
+    # rows lie in another magnitude bin at the same redshift.
+    other_cell = copy.deepcopy(raw_spec["row_blocks"])
+    for b in other_cell:
+        b["photometry_primary.mag_auto_f444w"] = 20
+        b["repeat"] = 45
+    small = copy.deepcopy(raw_spec["row_blocks"])
+    for b in small:
+        b["repeat"] = 5
+    fallback_spec = dict(raw_spec, row_blocks=no_scale["row_blocks"] + small + other_cell)
+    mixed = fitted(fallback_spec, "inst")
+    assert mixed["covariance"]["eligible_input_sha256"] != raw_only["covariance"]["eligible_input_sha256"]
+    assert mixed["correlation"]["global"]["n"] == 200
+    assert mixed["correlation"]["cells"]["0|1"]["n"] == 20
+    assert mixed["correlation"]["z_only"]["0"]["n"] == 200
+
+    def unexpected_fit(*args, **kwargs):
+        pytest.fail("scoring must consume frozen models")
+
+    monkeypatch.setattr(v, "winsorized_covariance", unexpected_fit)
+    scenarios = fixtures["declared_center_scenarios"]
+    scenario["_joint_models"] = {"inst": mixed, "100": raw_only}
+    for fallback_time, unsupported_time in [("inst", "100"), ("100", "inst")]:
+        outcome = v.evaluate_case(contract, case, scenarios)
+        assert outcome[f"joint_{fallback_time}_fallback"] == "cell"
+        assert outcome[f"joint_{fallback_time}_support_count"] == 220
+        assert outcome[f"score_joint_{fallback_time}_fallback"] == "z_fallback"
+        assert outcome[f"score_joint_{fallback_time}_support_count"] == 200
+        assert outcome[f"score_joint_{fallback_time}"] is not None
+        assert outcome[f"joint_residual_distance_{unsupported_time}"] is not None
+        assert outcome[f"score_joint_{unsupported_time}"] is None
+        assert outcome[f"score_joint_{unsupported_time}_support_count"] == 0
+        scenario["_joint_models"] = {"inst": raw_only, "100": mixed}

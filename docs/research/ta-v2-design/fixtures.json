@@ -2,6 +2,18 @@
   "provenance": "synthetic",
   "note": "Every record, model parameter, and expected number in this file is synthetic. Nothing here is astrophysical validation, measured calibration, a power estimate, or a real-data ranking. Center and scale model parameters are declared synthetic scenarios, not fitted catalog quantities.",
   "declared_center_scenarios": {
+    "SYNTH-JHET": {
+      "model_kind": "C0-constant",
+      "provenance": "synthetic",
+      "constant_value": 0.0,
+      "sigma_sys_mass_dex": 0.0,
+      "sigma_sys_sfr_inst_dex": 0.0,
+      "sigma_sys_sfr_100_dex": 0.0,
+      "joint_fits": {
+        "inst": "JOINT-HETEROGENEOUS",
+        "100": "JOINT-HETEROGENEOUS"
+      }
+    },
     "SYNTH-C1": {
       "model_kind": "C1-conditional-binned-median",
       "provenance": "synthetic",
@@ -203,6 +215,41 @@
     }
   },
   "cases": [
+    {
+      "id": "FX-JHET",
+      "description": "Balanced raw pairs and per-row directional denominators of 1 or 3 give raw rho 0 and standardized rho 0.8.",
+      "scenario": "SYNTH-JHET",
+      "record": {
+        "lephare.type": 0,
+        "lephare.mass_med": 0.5,
+        "lephare.mass_l68": -0.5,
+        "lephare.mass_u68": 1.5,
+        "cigale.mass": 1,
+        "cigale.mass_err": 0,
+        "lephare.sfr_med": 0.55,
+        "lephare.sfr_l68": -0.45,
+        "lephare.sfr_u68": 1.55,
+        "cigale.sfr_inst": 1,
+        "cigale.sfr_inst_err": 0,
+        "cigale.sfr_100myr": 1,
+        "cigale.sfr_100myr_err": 0,
+        "lephare.zpdf_med": 0.5,
+        "photometry_primary.mag_auto_f444w": 24,
+        "catalog_id": 999500
+      },
+      "expect": {
+        "joint_inst_rho_effective": 0.0,
+        "score_joint_inst_rho_effective": 0.8,
+        "score_joint_inst_support_count": 200,
+        "score_joint_inst_fallback": "cell",
+        "score_joint_inst": 0.5270462766947299,
+        "joint_100_rho_effective": 0.0,
+        "score_joint_100_rho_effective": 0.8,
+        "score_joint_100_support_count": 200,
+        "score_joint_100_fallback": "cell",
+        "score_joint_100": 0.5590169943749475
+      }
+    },
     {
       "id": "FX-01a",
       "description": "LePhare log mass 10 against CIGALE linear mass 1e9 gives +1 dex",
@@ -3045,6 +3092,191 @@
     }
   ],
   "joint_fits": {
+    "JOINT-HETEROGENEOUS": {
+      "grid_from": "CONSTR-1",
+      "per_timescale": {
+        "inst": {
+          "synthetic_development": true,
+          "base_catalog_id": 990000,
+          "row_blocks": [
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": 1,
+              "residual_sfr_T_dex": 1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            },
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": 1,
+              "residual_sfr_T_dex": -1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            },
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": -1,
+              "residual_sfr_T_dex": 1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            },
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": -1,
+              "residual_sfr_T_dex": -1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            }
+          ]
+        },
+        "100": {
+          "synthetic_development": true,
+          "base_catalog_id": 991000,
+          "row_blocks": [
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": 1,
+              "residual_sfr_T_dex": 1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            },
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": 1,
+              "residual_sfr_T_dex": -1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            },
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": -1,
+              "residual_sfr_T_dex": 1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 3,
+                  "hi": 3,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            },
+            {
+              "lephare.zpdf_med": 0.5,
+              "photometry_primary.mag_auto_f444w": 24,
+              "residual_mass_dex": -1,
+              "residual_sfr_T_dex": -1,
+              "repeat": 50,
+              "scale_components": {
+                "mass": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                },
+                "sfr": {
+                  "lo": 1,
+                  "hi": 1,
+                  "cigale": 0,
+                  "systematic": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
     "JOINT-1": {
       "provenance": "synthetic",
       "description": "Known 0.6-correlation population in cell 0|2 with non-unit marginal scales (0.5/0.6 dex patterns); discriminates the covariance from the correlation matrix",
@@ -3052,6 +3284,10 @@
       "per_timescale": {
         "inst": {
           "synthetic_development": true,
+          "scale_components": {
+            "mass": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0},
+            "sfr": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0}
+          },
           "base_catalog_id": 980000,
           "row_blocks": [
             {
@@ -3086,6 +3322,10 @@
         },
         "100": {
           "synthetic_development": true,
+          "scale_components": {
+            "mass": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0},
+            "sfr": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0}
+          },
           "base_catalog_id": 981000,
           "row_blocks": [
             {
@@ -3127,6 +3367,10 @@
       "per_timescale": {
         "inst": {
           "synthetic_development": true,
+          "scale_components": {
+            "mass": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0},
+            "sfr": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0}
+          },
           "base_catalog_id": 982000,
           "row_blocks": [
             {
@@ -3175,6 +3419,10 @@
         },
         "100": {
           "synthetic_development": true,
+          "scale_components": {
+            "mass": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0},
+            "sfr": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0}
+          },
           "base_catalog_id": 983000,
           "row_blocks": [
             {
@@ -3230,6 +3478,10 @@
       "per_timescale": {
         "inst": {
           "synthetic_development": true,
+          "scale_components": {
+            "mass": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0},
+            "sfr": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0}
+          },
           "base_catalog_id": 984000,
           "row_blocks": [
             {
@@ -3243,6 +3495,10 @@
         },
         "100": {
           "synthetic_development": true,
+          "scale_components": {
+            "mass": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0},
+            "sfr": {"lo": 1.0, "hi": 1.0, "cigale": 0.0, "systematic": 0.0}
+          },
           "base_catalog_id": 985000,
           "row_blocks": [
             {

@@ -329,6 +329,15 @@ passing.
    redshift is correct. The diagnostic for catastrophic photo-z is
    spectroscopic comparison under the S5 conditions (POP-SPECZ-PRIMARY),
    never a T_A threshold.
+For the joint candidates, the raw residual distance uses a covariance in
+dex squared. The estimator restores each component's MAD scale after
+winsorization. The standardized joint score uses a separate correlation fit
+on rows divided by their own directional scales. The fits resolve cell,
+redshift-only, and global support independently for each SFR timescale.
+Missing normalized support can leave the raw distance available. The two
+model IDs bind their own development inputs, fixed grid, fit policy,
+support and effective matrices.
+
 3. **Covariance masking.** A fitted joint covariance can absorb a real
    rare population living along its major axis: fixture KERNEL-3 shows a
    source with larger marginal magnitudes receiving a smaller joint
