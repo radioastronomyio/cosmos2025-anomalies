@@ -511,7 +511,7 @@ class TestA17JointCandidatePair:
     def test_evaluator_domain_behaviour(self, results):
         by_id = {c["id"]: c for c in results["cases"]}
         j4 = by_id["FX-J4"]["observed"]
-        assert abs(j4["joint_residual_distance_inst"] - 1.1603624332797386) < 1e-9
+        assert abs(j4["joint_residual_distance_inst"] - 1.4131205618142526) < 1e-9
         assert abs(j4["score_joint_inst"] - 3.075614166692078) < 1e-9
         assert j4["joint_inst_rho_effective"] == 0.6
         assert by_id["FX-J5b"]["observed"]["joint_inst_state"] == "not_in_population"
@@ -923,3 +923,27 @@ def test_fit_boundaries_guard_before_estimation(finite_case, monkeypatch, fitter
         assert model["state"] == "invalid"
         assert model.get("value") is None
         assert not {"cells", "z_only", "global", "global_constant", "cell_values"} & model.keys()
+
+
+@pytest.mark.parametrize("clamp", [False, True])
+@pytest.mark.parametrize("scale", [(10, 10), (.3, 7)])
+def test_covariance_residual_units_and_score_are_affine_equivariant(clamp, scale):
+    import numpy as np
+    from src.inspection import validate_ta_v2_design as v
+
+    fixtures = json.loads(FIXTURES.read_text())
+    core = next(check["pairs"] for check in fixtures["joint_fit_checks"] if check["id"] == "CORE")
+    rows = np.array(core, dtype=float)
+    if clamp:
+        rows[:, 1] = 2 * rows[:, 0]
+    probe = np.array([2., 1.])
+    empirical = np.cov(rows, rowvar=False)
+    if clamp:
+        empirical[0, 1] = empirical[1, 0] = .95 * np.sqrt(np.prod(empirical.diagonal()))
+    independent_score = np.sqrt(probe @ np.linalg.solve(empirical, probe))
+    for transform in [np.ones(2), np.array(scale)]:
+        fitted = v.winsorized_covariance((rows * transform).tolist(), {})
+        assert fitted["regularized"] is clamp
+        assert np.asarray(fitted["C"]) == pytest.approx(empirical * np.outer(transform, transform))
+        assert v.mahalanobis((probe * transform).tolist(), fitted["C"]) == pytest.approx(independent_score)
+        assert fitted["n"] == len(core)

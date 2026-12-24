@@ -1505,7 +1505,7 @@
       },
       "expect": {
         "residual_mass_dex": 0.3000000000000004,
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142526,
         "score_joint_inst": 3.075614166692078,
         "joint_inst_state": "point_valid",
         "joint_inst_fallback": "cell",
@@ -1566,7 +1566,7 @@
         "cigale.sfr_inst_err": 0.62
       },
       "expect": {
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142526,
         "score_joint_inst": null,
         "score_joint_inst_state": "approximation_out_of_domain",
         "score_joint_inst_reason": "log_error_approximation_domain_exceeded",
@@ -1596,7 +1596,7 @@
         "cigale.sfr_100myr_err": 0.1
       },
       "expect": {
-        "joint_residual_distance_inst": 1.1603624332797386,
+        "joint_residual_distance_inst": 1.4131205618142526,
         "score_joint_inst": 3.075614166692078,
         "joint_residual_distance_100": null,
         "score_joint_100": null,
@@ -1628,7 +1628,7 @@
       "expect": {
         "joint_residual_distance_inst": null,
         "score_joint_inst": null,
-        "joint_residual_distance_100": 1.5972042428628905,
+        "joint_residual_distance_100": 1.896560643455823,
         "score_joint_100": 4.095313877127304,
         "joint_100_state": "point_valid"
       }

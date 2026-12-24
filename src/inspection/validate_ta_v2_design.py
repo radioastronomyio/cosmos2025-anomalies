@@ -1368,27 +1368,18 @@ def run_binning_demonstrations(fixtures, contract, built_models):
     return failures, results
 
 
-def _mat_inv2(m):
-    """Explicit 2x2 inverse (None if singular)."""
-    (a, b), (c, d) = m
-    det = a * d - b * c
-    if det == 0:
+def mahalanobis(residual, matrix):
+    """Compute sqrt(r^T M^-1 r) without forming an absolute-scale determinant."""
+    (xx, xy), (yx, yy) = matrix
+    if not all(map(finite_number, (xx, xy, yx, yy, *residual))) or xx <= 0 or yy <= 0 or xy != yx:
         return None
-    return [[d / det, -b / det], [-b / det, a / det]]
-
-
-def mahalanobis(r, m):
-    """sqrt(r^T M^-1 r) for a 2x2 matrix; None if singular or non-finite."""
-    import math
-
-    inv = _mat_inv2(m)
-    if inv is None:
+    sx, sy = math.sqrt(xx), math.sqrt(yy)
+    rho = (xy / max(sx, sy)) / min(sx, sy)
+    if abs(rho) >= 1:
         return None
-    x, y = r
-    quad = inv[0][0] * x * x + 2 * inv[0][1] * x * y + inv[1][1] * y * y
-    if quad < 0 or not math.isfinite(quad):
-        return None
-    return math.sqrt(quad)
+    x, y = residual[0] / sx, residual[1] / sy
+    score = math.hypot(x, (y - rho * x) / math.sqrt((1 - rho) * (1 + rho)))
+    return score if math.isfinite(score) else None
 
 
 def winsorized_covariance(pairs, constants):
@@ -1399,7 +1390,7 @@ def winsorized_covariance(pairs, constants):
     standardize, winsorize at joint_winsor_c; S_w = sample covariance
     (n-1 denominator) of the winsorized standardized vectors; correlation
     R from S_w normalized to unit diagonal with the off-diagonal clamped
-    to +-joint_rho_clamp; C = diag(s) R diag(s) with s_k = sqrt(S_w[kk]).
+    to +-joint_rho_clamp; C = diag(d) R diag(d) with d_k = MAD_k * sqrt(S_w[kk]).
     Covariance centering is the componentwise median for spread estimation
     ONLY; the distance formula keeps the fixed residual origin and no
     second conditional mean enters it. No iteration, no seed; medians
@@ -1420,6 +1411,8 @@ def winsorized_covariance(pairs, constants):
     mx, my = _median(xs), _median(ys)
     mad_x = 1.4826 * _median([abs(x - mx) for x in xs])
     mad_y = 1.4826 * _median([abs(y - my) for y in ys])
+    if not all(map(finite_number, (mad_x, mad_y))):
+        return {"state": "unsupported", "reason": "nonfinite_covariance_input", "n": len(pairs)}
     if mad_x <= 0 or mad_y <= 0:
         return {"state": "unsupported", "reason": "zero_marginal_spread", "n": len(pairs)}
 
@@ -1439,7 +1432,11 @@ def winsorized_covariance(pairs, constants):
     if not math.isfinite(rho_raw):
         return {"state": "unsupported", "reason": "nonfinite_covariance_input", "n": n}
     rho_eff = math.copysign(min(abs(rho_raw), rho_clamp), rho_raw)
-    s0, s1 = math.sqrt(sxx), math.sqrt(syy)
+    s0, s1 = mad_x * math.sqrt(sxx), mad_y * math.sqrt(syy)
+    variances = (s0 * s0, s1 * s1)
+    cross = rho_eff * s0 * s1
+    if not all(map(finite_number, (*variances, cross))) or min(variances) <= 0:
+        return {"state": "unsupported", "reason": "covariance_numeric_range", "n": n}
     return {
         "state": "ok",
         "reason": "none",
@@ -1448,7 +1445,7 @@ def winsorized_covariance(pairs, constants):
         "rho_effective": rho_eff,
         "regularized": rho_eff != rho_raw,
         "R": [[1.0, rho_eff], [rho_eff, 1.0]],
-        "C": [[s0 * s0, rho_eff * s0 * s1], [rho_eff * s0 * s1, s1 * s1]],
+        "C": [[variances[0], cross], [cross, variances[1]]],
         "marginal_scales": [s0, s1],
         "covariance_center": [mx, my],
     }

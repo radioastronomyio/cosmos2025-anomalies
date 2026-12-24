@@ -116,3 +116,18 @@ assignment-guarded wrapper before the pure solver. Forty direct boundary
 checks covered nine rejection classes and an explicit-development control
 at the center, scale and each joint timescale entry. The focused suite
 passed 50 tests (172 deselected).
+
+### A2.5 — residual-unit covariance (G1)
+
+A2.4 commit `580babea284ebf382491dbc3db41f401e9f6dc82`.
+For CORE and probe (2, 1), the baseline yielded 2.8710425545435574
+and 28.71042554543557 under common 10x rescaling. The repair gives
+1.9364916731037083 and 1.936491673103708 with diagonal covariance
+1.0666666666666669 and 106.6666666666667 dex squared. Independent
+NumPy covariance and matrix solving agree under common 10x and unequal
+0.3x/7x transformations, including a clamp-active fit. The six independent
+oracles reject a scratch mutant omitting both MAD factors.
+JOINT-1 fixture distances from independently computed residual-unit
+covariance are 1.4131205618142526 (instantaneous) and 1.896560643455823
+(100 Myr) for their specified probes. The focused suite passed 20 tests
+(206 deselected), including substitution of R for C and fallback controls.

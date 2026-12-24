@@ -737,8 +737,8 @@ joint_surfaces:
       sample covariance of the winsorized standardized vectors with the
       (n-1) denominator. Correlation R from S_w normalized to unit
       diagonal; clamp the off-diagonal to +-joint_rho_clamp = 0.95.
-      Reconstruct C = diag(s) R diag(s) with s_k = sqrt(S_w[kk]) — no
-      absolute floor is applied to dex-squared values; the eigenvalue
+      Reconstruct C = diag(d) R diag(d) with d_k = MAD_k * sqrt(S_w[kk])
+      in residual units. No absolute floor is applied to dex-squared values; the eigenvalue
       bound 1 - joint_rho_clamp >= 0.05 lives on the dimensionless
       correlation matrix only. Pre- and post-clamp correlations and a
       regularization flag are recorded. No iteration and no seed.
