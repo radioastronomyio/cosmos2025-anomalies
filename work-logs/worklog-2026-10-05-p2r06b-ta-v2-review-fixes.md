@@ -189,3 +189,18 @@ input bytes, missing or conflicting relocated inputs and a missing local
 interpreter. Original and executed argv are retained in scratch. Tests
 passed 14 cases (250 deselected) in this checkpoint. The committed-record
 replay test runs against the final identity and evidence at A2.10.
+
+### A2.9 — interpretation and audit qualifiers (G7)
+
+A2.8 commit `73e015d620714792b2397997ad7ffa68ceb0fe57`.
+Independent calculation on the 16 CORE and 17 CONTAM rows gives
+winsorized correlations 0.4999999999999998 and 0.9260373689896783
+and unclipped CONTAM Pearson 0.9999915001444976. The validator's
+0.9260373689896785 agrees with the corrected description and its
+generated scratch copy. TA2-Q07 evidence records substantial remaining
+sensitivity. The review records all nine dispositions and their
+synthetic limits. Ten SQL/result fenced blocks, the role/session
+paragraph, and the eight TA2 question rows are byte-identical to
+startup. The audit labels now match the first-bin predicates, and a
+dated note qualifies the historical `transaction_read_only=off`
+evidence. No audit was repeated.

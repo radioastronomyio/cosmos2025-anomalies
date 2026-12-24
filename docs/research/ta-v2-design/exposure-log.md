@@ -306,8 +306,8 @@ these constraints, all satisfied:
   `assigned_split = 'development'` only.
 - **Declared-before-query fixed audit bins** (these are not fitted
   quantile cells; real-data quantile edges remain outside P2R-06a):
-  redshift [null], [0,1), [1,3), [3,5.5), [5.5,8), [8,inf); magnitude
-  [null], [0,21), [21,24), [24,27), [27,50), [50,inf).
+  redshift [null], z < 1, [1,3), [3,5.5), [5.5,8), [8,inf); magnitude
+  [null], m < 21, [21,24), [24,27), [27,50), [50,inf).
 - **Predicates:** the exact repaired `POP-MASS` point/error conditions
   only — `l.type = 0`, `l.mass_med BETWEEN -20.0 AND 15.0` (declared
   LePhare log domain), `c.mass > 0`, `c.mass_err IS NOT NULL AND
@@ -360,6 +360,19 @@ remains unknown until P2R-07** whether or not this count ran: the audit
 bins are not the development quantile cells, and the sparse [5.5,8) band
 (98 sources in m21-24) already shows that per-cell support above the
 forced edge will be an evaluation-time concern, not a design-time fact.
+
+### 2026-12-24 qualification of the executed audit
+
+For finite non-null values, the first redshift and magnitude predicates
+have no lower bound. The reported result labels and counts above are the
+historical output. That output does not establish whether either bin
+included negative values, and the label correction leaves every count
+as recorded.
+
+The session reported `transaction_read_only=off`. The historical role
+claim and the listed privilege checks are preserved above. Those checks
+do not establish connection-time read-only enforcement or exhaustively
+audit privileges. P2R-06b used synthetic inputs and did not reconnect.
 
 ## 5. Consequences recorded elsewhere
 

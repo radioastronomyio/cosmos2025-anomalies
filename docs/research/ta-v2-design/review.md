@@ -21,7 +21,7 @@ related_documents:
 ---
 -->
 
-# T_A v2 Design Review (P2R-06 gate 6.4, repaired by P2R-06a gate A1.9)
+# T_A v2 Design Review
 
 This is the human review surface for the T_A v2 design unit. The proposed
 contract is **complete and mechanically validated; nothing is adopted**.
@@ -42,7 +42,7 @@ this review surface.
 | Read boundary | SELECT-only analyst access; the single A1.5 development-only support count is disclosed in the exposure log; no writes; no manifest refresh; frozen inputs not re-derived |
 | Status of every scientific choice | `proposed_not_adopted` |
 
-## What the d4bc1a2 claims got wrong, and what validation now covers
+## PR 6 findings and the P2R-06a response
 
 The P2R-06 review surface stated the contract was "mechanically validated"
 while the validator and the contract disagreed in at least nine places
@@ -51,8 +51,8 @@ numerically false on the validator's own FX-06a outputs by 0.5 dex, and
 type-1 sources received finite population-conditioned residuals although
 the contract made them audit-only). The validator saw happy paths and a
 short mutation list; nothing compared each stated rule against behaviour.
-Those statements are withdrawn. The repaired validation enforces, with a
-discriminating fixture or mutation for each executable rule: population
+Those statements were withdrawn in P2R-06a. Its validation reported a
+fixture or mutation for each executable rule, including population
 gating (FX-R3/R8 family), SFR scale states with complete quantile
 containment (FX-R2 family), directional half-widths (FX-R9 family), the
 algebraic couplings numerically at 1e-12 (FX-R1 family, M19/M20), support
@@ -387,13 +387,15 @@ question or answer is edited. TA2-Q07 and TA2-Q08 are added by P2R-06a.
 
 Each question resolves to concrete contract material and discriminating
 evidence: TA2-Q01 → populations + mass outputs + FX-01/FX-04/FX-R3/FX-R8;
-TA2-Q02 → `centers`/`scales` + FX-02 + FX-R7 + FX-R9 + SOLVE-1..3 + M6/M8;
+TA2-Q02 → `centers`/`scales` + FX-02 + FX-R7 + FX-R9 + the
+[unique-floor proposal](#2026-12-24-floor-policy-correction-a21),
+including ambiguous and unresolved exclusions, + M6/M8;
 TA2-Q03 → SFR machines + FX-03/FX-R2 + the sSFR component view + FX-06/FX-R1
 + M2 and the reduced-scope recommendation in TA2-F06; TA2-Q04 → fit-context
 block + M4; TA2-Q05 → evaluation-protocol sections 1-12 + FX-P1..P5 +
 FX-JP1..3; TA2-Q06 → input-contract section 2 + interface declarations;
-TA2-Q07 → `joint_surfaces` + protocol section 10 + FX-J4..J7 + KERNEL/POOLED
-+ CLAMP checks + M26-M33; TA2-Q08 → exposure-log.md + protocol preamble +
+TA2-Q07 → `joint_surfaces` + protocol section 10 + FX-J4..J7 + FX-JHET
++ KERNEL/POOLED + CLAMP + M26-M33 + [separate C/R fits and CONTAM limits](#2026-12-24-pr-7-correction); TA2-Q08 → exposure-log.md + protocol preamble +
 TA2-F17. None asks Don to approve an unspecified threshold or algorithm;
 questions about new evidence (whether the catalog supplies usable
 censoring bounds) are already resolved from source semantics and recorded
@@ -419,6 +421,32 @@ development data first, with its own reversible install boundary. It does
 not authorize production calibration, database installation, candidate
 publication, release, or upstream contact in this unit; each of those
 remains a separate approval.
+
+## 2026-12-24 PR 7 correction
+
+The reviewed head `c26a0cd4661cfa56d29da3253420a46e22bb2abd` passed
+88 tests, 71 cases and 34 mutations. That head did not establish the
+mathematical correctness of the proposed implementation or show that
+every fitter enforced explicit assignments before estimation. These
+claims are withdrawn for the reviewed head. The gates below document
+the synthetic behavior established by the amendment and its limits.
+TA2-Q01 through TA2-Q08 remain open and unanswered.
+
+| Finding | Evidence and disposition | Limit |
+|---|---|---|
+| G1 | The raw covariance again carries dex-squared units. CORE with probe (2, 1) changed from 2.8710425545 to 28.7104255454 under 10x rescaling at baseline. Both repaired distances are 1.9364916731. Unequal component rescaling and clamp-active fits agree with independent matrix calculations. [A2.5](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a25--residual-unit-covariance-g1) | Synthetic equivariance does not establish a ranking or calibration. |
+| G2 | On 200 rows, the raw fit gives 0 and the separate standardized fit gives 0.8. The 20-row cell/200-row redshift standardized control falls back independently of a supported 220-row raw cell. [A2.6](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a26--independent-joint-populations-g2) | The live standardized correlation and support remain unmeasured. |
+| G3 | The repaired solver brackets two roots near 0.0454198138 and 1.3316599157 dex, and two near 0.0332177936 and 0.1755990886 dex on the median-zero control. Both give NULL with ambiguity. The analytic single-root, no-root and possible-tangency controls carry distinct results. [A2.1](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a21--floor-isolation-g3) | The bounded policy is proposed under TA2-Q02. |
+| G4 | For positive widths 0.05/0.30 dex with zero error and systematics, the marginal is 0 and both synthetic joint scores equal 2.065591117977289. Invalid widths remain unsupported. [A2.3](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a23--exact-zero-residual-g4) | No frequency of exact zero residuals is inferred. |
+| G5 | The baseline replay lost all three selected custom inputs. The repaired argv preserves each selected hash and the fixture discriminator, including from a different working directory and with shell metacharacters in paths. [A2.7](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a27--selected-inputs-in-replay-argv-g5) | Replays require the exact selected bytes. |
+| G6 | Baseline committed replay already matched except for generation time. The previous assertions missed `caught=false`, a floor of 999 and correlation of -0.75. The full comparison rejects each independently and compares newly added semantic fields. [A2.8](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a28--complete-replay-comparison-g6) | Relocation is limited to verified execution paths. |
+| G7 | CORE correlation is 0.5 on 16 rows. The 17-row CONTAM fit yields 0.9260373689896785, versus unclipped Pearson 0.9999915001444976. Winsorization limits the movement relative to Pearson, with substantial remaining outlier sensitivity. [A2.9](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a29--interpretation-and-audit-qualifiers-g7) | The comparison says nothing about robustness on catalog mixtures. |
+| N1 | Positive infinity reached valid mass and SFR point states and produced negative-infinity deltas, residuals and scores at baseline. All three corrected point paths return invalid and NULL. Finite audit deltas remain available when the point domain is valid and only the uncertainty fails. [A2.2](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a22--finite-point-and-scale-domains-n1) | Real occurrence and frequency are unmeasured. |
+| N2 | The center, scale and separate covariance/correlation boundaries require an explicit development assignment for every row before estimation. Baseline outer rejection of explicit validation assignments was already effective even when a fitter had built a model. [A2.4](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a24--explicit-assignments-at-fit-entry-n2) and [A2.6](../../../work-logs/worklog-2026-10-05-p2r06b-ta-v2-review-fixes.md#a26--independent-joint-populations-g2) | Synthetic guards neither demonstrate real holdout exposure nor establish real-data independence. |
+
+The exposure log now labels its first bins by the executed predicates
+and qualifies the recorded role and session facts. The historical SQL,
+output and role observations are preserved.
 
 ### 2026-12-24 floor-policy correction (A2.1)
 

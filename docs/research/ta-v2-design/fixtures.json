@@ -3803,7 +3803,7 @@
     },
     {
       "id": "CONTAM",
-      "description": "Contamination response: one wild outlier (1000,1000) is winsorized and the estimate moves only boundedly (rho stays near zero versus the unclipped 0.5+offset it would take under a moment estimator)",
+      "description": "One (1000, 1000) outlier moves the 16-row CORE correlation from 0.5 to 0.9260373689896785 in the 17-row winsorized fit. Unclipped Pearson is 0.9999915001444976. Winsorization limits the movement here, with substantial remaining sensitivity.",
       "pairs": [
         [
           1,
