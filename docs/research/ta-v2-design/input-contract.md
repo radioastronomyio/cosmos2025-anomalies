@@ -209,7 +209,7 @@ nested: membership in one implies nothing about another unless stated.
 
 | Population | Proposed predicate | Explicit notes |
 |---|---|---|
-| `POP-MASS` (mass comparison) | `lephare.type = 0` **and** `mass_med` state = `point_valid` **and** CIGALE mass state = `point_valid` (linear `mass` present, finite, > 0, error present and ≥ 0) | Requires **no** SFR state. Type 0 is an explicit, recognized LePhare-classification selection; sources of other types are audit-only. |
+| `POP-MASS` (mass comparison) | `lephare.type = 0` **and** `mass_med` state = `point_valid` **and** CIGALE mass state = `point_valid` (linear `mass` present, finite, > 0, error present and ≥ 0, with finite error) | Requires **no** SFR state. Type 0 is an explicit, recognized LePhare-classification selection; sources of other types are audit-only. |
 | `POP-SFR-INST` | `POP-MASS` inputs not required; `lephare.type = 0` and `sfr_med` = `point_valid` and `sfr_inst` path state = `point_comparable` | Per-timescale; independent of mass membership. |
 | `POP-SFR-100` | same with the `sfr_100myr` path state = `point_comparable` | Per-timescale; a source may sit in exactly one, both, or neither SFR population. |
 | `POP-SPECZ-PRIMARY` | `specz_p2r05_sources.eligibility_primary_galaxy IS TRUE` under run `1e604a81...` | Diagnostic interface only (Q02 mask). Never a denominator of non-spectroscopic mass modelling; conditional claims only. |

@@ -45,6 +45,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import re
 import shlex
 import sys
@@ -114,7 +115,7 @@ _TOKEN_RE = re.compile(
     r"|(?P<id>[A-Za-z_][A-Za-z0-9_.]*)"
     r"|(?P<op>\*\*|<=|>=|==|!=|[-+*/^()<>,]))"
 )
-_ALLOWED_FUNCTIONS = {"log10", "sqrt", "abs", "min", "max", "is_null", "is_nan"}
+_ALLOWED_FUNCTIONS = {"log10", "sqrt", "abs", "min", "max", "is_null", "is_nan", "is_finite"}
 _COMPARISONS = {"<", "<=", ">", ">=", "==", "!="}
 
 
@@ -244,6 +245,11 @@ def parse_expression(text):
     return _Parser(tokenize(text)).parse()
 
 
+def finite_number(value):
+    """A numeric quantity suitable for point or scale arithmetic."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def eval_node(node, resolver):
     """Evaluate an AST node; identifiers resolve through ``resolver``."""
     kind = node[0]
@@ -298,14 +304,14 @@ def eval_node(node, resolver):
         name, args = node[1], [eval_node(a, resolver) for a in node[2]]
         if name == "is_null":
             return args[0] is None
+        if name == "is_finite":
+            return finite_number(args[0])
         if name == "is_nan":
-            import math
             return args[0] is not None and not isinstance(args[0], bool) and math.isnan(args[0])
         if args and any(a is None for a in args):
             return None
-        import math
         if name == "log10":
-            return None if args[0] <= 0 else math.log10(args[0])
+            return math.log10(args[0]) if finite_number(args[0]) and args[0] > 0 else None
         if name == "sqrt":
             return None if args[0] < 0 else math.sqrt(args[0])
         if name == "abs":
@@ -431,7 +437,7 @@ def directional_scale(residual, delta, lo, hi, cig, sys_sigma, guards, policy):
     width, zero_residual = select_width(policy, residual, delta, lo, hi)
     if "directional_width" in guards:
         for candidate in (lo, hi):
-            if candidate is not None and not math.isfinite(candidate):
+            if candidate is not None and not finite_number(candidate):
                 return None, "invalid_or_unsupported", "nonfinite_quantile_width"
         if zero_residual:
             if lo is None or hi is None or lo <= 0 or hi <= 0:
@@ -443,9 +449,13 @@ def directional_scale(residual, delta, lo, hi, cig, sys_sigma, guards, policy):
         width = 0.0 if width is None else width
     if residual is None or cig is None or sys_sigma is None:
         return None, "unsupported_scale", "scale_component_unavailable"
-    if width is None or not math.isfinite(width):
-        return None, "unsupported_scale", "scale_component_unavailable"
+    if not all(finite_number(value) for value in (residual, width, cig, sys_sigma)):
+        return None, "invalid_or_unsupported", "nonfinite_scale_component"
+    if cig < 0 or sys_sigma < 0:
+        return None, "invalid_or_unsupported", "negative_scale_component"
     scale = math.sqrt(width * width + cig * cig + sys_sigma * sys_sigma)
+    if not math.isfinite(scale):
+        return None, "invalid_or_unsupported", "nonfinite_combined_scale"
     if "combined_scale_guard" in guards and scale < 1.0e-12:
         return None, "zero_combined_scale", "zero_combined_scale"
     return scale, "point_valid", "none"
@@ -458,7 +468,10 @@ def evaluate_directional_score(residual, delta, lo, hi, cig, sys_sigma, guards, 
     )
     if scale is None or residual is None:
         return None, state, reason
-    return residual / scale, "point_valid", "none"
+    score = residual / scale
+    if not math.isfinite(score):
+        return None, "invalid_or_unsupported", "nonfinite_score"
+    return score, "point_valid", "none"
 
 
 def solve_sigma_sys(residuals, scales, constants):
@@ -696,6 +709,10 @@ def evaluate_case(contract, case, scenarios):
         except ExpressionError:
             return None
 
+    def systematic_component(key):
+        value = scenario.get(key)
+        return value if finite_number(value) and value >= 0 else None
+
     def population_gate_ok(output_name):
         decl = output_decl(contract, output_name) or {}
         gate = decl.get("population_gate")
@@ -751,12 +768,12 @@ def evaluate_case(contract, case, scenarios):
     if scale_ok_for_components and outputs["mass_point_state"] == "point_valid":
         outputs["sigma_mass_lp_lo_dex"] = eval_formula("lephare.mass_med - lephare.mass_l68")
         outputs["sigma_mass_lp_hi_dex"] = eval_formula("lephare.mass_u68 - lephare.mass_med")
-        outputs["sigma_mass_cig_dex"] = eval_formula("cigale.mass_err / (cigale.mass * ln10)")
+        outputs["sigma_mass_cig_dex"] = eval_formula("(cigale.mass_err / cigale.mass) / ln10")
     else:
         outputs["sigma_mass_lp_lo_dex"] = None
         outputs["sigma_mass_lp_hi_dex"] = None
         outputs["sigma_mass_cig_dex"] = None
-    outputs["sigma_sys_mass_dex"] = scenario.get("sigma_sys_mass_dex")
+    outputs["sigma_sys_mass_dex"] = systematic_component("sigma_sys_mass_dex")
     score_member, _ = population_gate_ok("score_mass")
     if not score_member:
         outputs["score_mass"], outputs["score_mass_state"] = None, "not_in_population"
@@ -780,7 +797,7 @@ def evaluate_case(contract, case, scenarios):
             outputs["sigma_mass_lp_lo_dex"],
             outputs["sigma_mass_lp_hi_dex"],
             outputs["sigma_mass_cig_dex"],
-            outputs["sigma_sys_mass_dex"],
+            scenario.get("sigma_sys_mass_dex"),
             score_guards,
             mass_policy,
         )
@@ -820,15 +837,19 @@ def evaluate_case(contract, case, scenarios):
             if member and outputs[delta_name] is not None and s0.get(expected_key) is not None
             else None
         )
-    outputs["sigma_sfr_lp_lo_dex"] = eval_formula("lephare.sfr_med - lephare.sfr_l68")
-    outputs["sigma_sfr_lp_hi_dex"] = eval_formula("lephare.sfr_u68 - lephare.sfr_med")
+    sfr_quantiles = [record.get(f"lephare.sfr_{field}") for field in ("l68", "med", "u68")]
+    outputs["sigma_sfr_lp_lo_dex"] = outputs["sigma_sfr_lp_hi_dex"] = None
+    if all(map(finite_number, sfr_quantiles)) and sfr_quantiles == sorted(sfr_quantiles):
+        low, middle, high = sfr_quantiles
+        outputs["sigma_sfr_lp_lo_dex"] = middle - low
+        outputs["sigma_sfr_lp_hi_dex"] = high - middle
     sfr_policy = contract["scales"]["sfr_scale"]["width_selection"]["policy"]
 
     for suffix, point_state, scale_machine, cig_sigma, sys_sigma, cig_formula, delta_name in [
         ("inst", "sfr_inst_state", "sfr_inst_scale", "sigma_sfr_cig_inst_dex",
-         "sigma_sys_sfr_inst_dex", "cigale.sfr_inst_err / (cigale.sfr_inst * ln10)", "delta_sfr_inst_dex"),
+         "sigma_sys_sfr_inst_dex", "(cigale.sfr_inst_err / cigale.sfr_inst) / ln10", "delta_sfr_inst_dex"),
         ("100", "sfr_100_state", "sfr_100_scale", "sigma_sfr_cig_100_dex",
-         "sigma_sys_sfr_100_dex", "cigale.sfr_100myr_err / (cigale.sfr_100myr * ln10)", "delta_sfr_100_dex"),
+         "sigma_sys_sfr_100_dex", "(cigale.sfr_100myr_err / cigale.sfr_100myr) / ln10", "delta_sfr_100_dex"),
     ]:
         scale_state, scale_reason = run_machine(
             scale_machine, f"sfr_{suffix}_scale_state", f"sfr_{suffix}_scale_reason"
@@ -836,7 +857,7 @@ def evaluate_case(contract, case, scenarios):
         outputs[cig_sigma] = (
             eval_formula(cig_formula) if outputs[point_state] == "point_comparable" else None
         )
-        outputs[sys_sigma] = scenario.get(sys_sigma)
+        outputs[sys_sigma] = systematic_component(sys_sigma)
         score_name = f"score_sfr_{suffix}"
         residual_name = f"residual_sfr_{suffix}_dex"
         score_guards = guard_list(score_name)
@@ -864,7 +885,7 @@ def evaluate_case(contract, case, scenarios):
                 outputs["sigma_sfr_lp_lo_dex"],
                 outputs["sigma_sfr_lp_hi_dex"],
                 outputs[cig_sigma],
-                outputs[sys_sigma],
+                scenario.get(sys_sigma),
                 score_guards,
                 sfr_policy,
             )
@@ -1689,6 +1710,7 @@ def pop_mass_consistency(contract):
         "mass_point_state == point_valid",
         "is_null(cigale.mass_err) == false",
         "cigale.mass_err >= 0",
+        "is_finite(cigale.mass_err)",
     ]
     for fragment in required_dsl:
         if fragment not in predicate:
@@ -1707,6 +1729,7 @@ def pop_mass_consistency(contract):
         "point_valid",
         "> 0",
         "error present and ≥ 0",
+        "with finite error",
     ]
     for fragment in required_shared:
         if fragment not in normalized_row:

@@ -73,3 +73,18 @@ initial-negative shortcut returned no solution on the two-root control
 and failed its oracle. The targeted pytest selection
 `-k 'test_floor or test_sigma_sys_solve_policy_checks'` passed 17 tests
 with 87 deselected. This evidence is synthetic. TA2-Q02 remains open.
+
+### A2.2 — finite point and scale domains (N1)
+
+A2.1 commit `50f872bf0ff84c1c2de5f36accd3571a958798ad`.
+Each FX-J4 positive-infinity probe on the baseline reached a valid point
+state and emitted delta, residual and score of negative infinity.
+The repaired mass, instantaneous SFR and 100-Myr SFR paths each
+report `invalid_or_unsupported` and NULL for all three values.
+A scratch mutant disabling the declarative finiteness checks failed
+all three behavioral assertions. Uncertainty tests cover absent and
+non-finite values, preserve otherwise eligible raw deltas, and retain
+the two independent SFR populations. Invalid systematic terms produce
+NULL and an explicit reason. The native sSFR guard preserves the component
+view. The focused suite passed 82 tests (90 deselected), including the
+existing invalid-scale/raw-distance and relative-error boundary controls.

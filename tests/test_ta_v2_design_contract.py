@@ -713,3 +713,81 @@ def test_floor_rejects_invalid_inputs(r, s):
     result = solve_sigma_sys(r, s, {})
     assert result["reason"] == "invalid_systematic_inputs"
     assert result["value"] is None
+
+
+@pytest.fixture(scope="module")
+def finite_case():
+    import yaml
+
+    fixtures = json.loads(FIXTURES.read_text())
+    case = next(case for case in fixtures["cases"] if case["id"] == "FX-J4")
+    case["record"].update({"cigale.sfr_100myr": 2.0, "cigale.sfr_100myr_err": .1})
+    return yaml.safe_load(CONTRACT.read_text()), case, fixtures["declared_center_scenarios"]
+
+
+@pytest.mark.parametrize("value", [None, float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize(
+    ("field", "path"),
+    [("cigale.mass", "mass"), ("lephare.mass_med", "mass"),
+     ("lephare.sfr_med", "sfr_inst"), ("lephare.sfr_med", "sfr_100"),
+     ("cigale.sfr_inst", "sfr_inst"), ("cigale.sfr_100myr", "sfr_100")],
+)
+def test_invalid_points_cannot_emit_residual_or_score(finite_case, field, path, value):
+    from src.inspection.validate_ta_v2_design import evaluate_case
+
+    contract, case, scenarios = finite_case
+    case = dict(case, record=dict(case["record"], **{field: value}))
+    outputs = evaluate_case(contract, case, scenarios)
+    state = "mass_point_state" if path == "mass" else f"{path}_state"
+    assert outputs[state] == ("missing" if value is None else "invalid_or_unsupported")
+    for output in (f"delta_{path}_dex", f"residual_{path}_dex", f"score_{path}"):
+        assert outputs[output] is None
+
+
+@pytest.mark.parametrize("value", [None, float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize(
+    ("field", "path", "raw_eligible"),
+    [("cigale.mass_err", "mass", True),
+     ("lephare.mass_l68", "mass", True), ("lephare.mass_u68", "mass", True),
+     ("lephare.sfr_l68", "sfr_inst", True), ("lephare.sfr_u68", "sfr_100", True),
+     ("cigale.sfr_inst_err", "sfr_inst", False), ("cigale.sfr_100myr_err", "sfr_100", False)],
+)
+def test_invalid_uncertainties_preserve_eligible_raw_deltas(finite_case, field, path, raw_eligible, value):
+    from src.inspection.validate_ta_v2_design import evaluate_case
+
+    contract, case, scenarios = finite_case
+    case = dict(case, record=dict(case["record"], **{field: value}))
+    outputs = evaluate_case(contract, case, scenarios)
+    assert outputs[f"score_{path}"] is None
+    assert (outputs[f"delta_{path}_dex"] is not None) == raw_eligible
+    if field == "cigale.mass_err":
+        assert outputs["residual_mass_dex"] is None
+        assert outputs["residual_sfr_inst_dex"] is not None
+        assert outputs["residual_sfr_100_dex"] is not None
+
+
+@pytest.mark.parametrize("value", [None, -1, float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize("path", ["mass", "sfr_inst", "sfr_100"])
+def test_invalid_systematics_are_unavailable_with_reason(finite_case, path, value):
+    from src.inspection.validate_ta_v2_design import evaluate_case
+
+    contract, case, scenarios = finite_case
+    key = f"sigma_sys_{path}_dex"
+    scenarios = dict(scenarios, **{case["scenario"]: dict(scenarios[case["scenario"]], **{key: value})})
+    outputs = evaluate_case(contract, case, scenarios)
+    assert outputs[key] is None
+    assert outputs[f"score_{path}"] is None
+    assert outputs[f"residual_{path}_dex"] is not None
+    expected = ("scale_component_unavailable" if value is None else
+                "negative_scale_component" if value == -1 else "nonfinite_scale_component")
+    assert outputs[f"score_{path}_reason"] == expected
+
+
+def test_nonfinite_native_ssfr_does_not_gate_component_view(finite_case):
+    from src.inspection.validate_ta_v2_design import evaluate_case
+
+    contract, case, scenarios = finite_case
+    case = dict(case, record=dict(case["record"], **{"lephare.ssfr_med": float("inf")}))
+    outputs = evaluate_case(contract, case, scenarios)
+    assert outputs["ctx_lp_ssfr_nonadditivity_dex"] is None
+    assert outputs["ssfr_inst_state"] == outputs["ssfr_100_state"] == "point_valid"

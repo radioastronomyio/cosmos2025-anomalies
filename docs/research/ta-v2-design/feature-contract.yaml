@@ -13,7 +13,7 @@
 #   whitelisted functions log10, sqrt, abs, min, max; the constant ln10.
 # - predicate expressions additionally allow comparisons (<, <=, >, >=, ==,
 #   !=), the logical operators AND/OR, and the whitelisted predicate
-#   functions is_null, is_nan.
+#   functions is_null, is_finite.
 # - state machines are ordered rule lists; the first matching rule wins and
 #   supplies both state and reason.
 
@@ -89,9 +89,9 @@ states_vocabulary:
 
 populations:
   - {id: POP-MASS, proposed_not_adopted: true,
-      predicate: "lephare.type == 0 AND mass_point_state == point_valid AND is_null(cigale.mass_err) == false AND cigale.mass_err >= 0",
+      predicate: "lephare.type == 0 AND mass_point_state == point_valid AND is_null(cigale.mass_err) == false AND cigale.mass_err >= 0 AND is_finite(cigale.mass_err)",
       requires_sfr_state: false,
-      input_contract_echo: "lephare.type = 0 and mass_med state = point_valid and CIGALE mass state = point_valid (linear mass present, finite, > 0, error present and ≥ 0)",
+      input_contract_echo: "lephare.type = 0 and mass_med state = point_valid and CIGALE mass state = point_valid (linear mass present, finite, > 0, error present and ≥ 0, with finite error)",
       consistency_check: "the validator compares this predicate and echo against the POP-MASS row of input-contract.md section 6 so the two artefacts cannot drift apart (P2R-06a R3)",
       note: "type 0 is an explicit, recognized LePhare-classification selection; sources of other types are audit-only; the CIGALE mass error must be present and nonnegative for membership (raw delta stays an audit output without it)"}
   - {id: POP-SFR-INST, proposed_not_adopted: true,
@@ -115,6 +115,8 @@ state_machines:
     rules:
       - {state: missing, reason: missing_input,
          when: "is_null(lephare.mass_med) OR is_null(cigale.mass)"}
+      - {state: invalid_or_unsupported, reason: nonfinite_point_input,
+         when: "is_finite(lephare.mass_med) == false OR is_finite(cigale.mass) == false"}
       - {state: invalid_or_unsupported, reason: lephare_value_out_of_domain,
          when: "lephare.mass_med < -20.0 OR lephare.mass_med > 15.0"}
       - {state: nonpositive_log_undefined, reason: exact_zero_native_value,
@@ -129,7 +131,7 @@ state_machines:
       - {state: missing, reason: missing_uncertainty_input,
           when: "is_null(lephare.mass_l68) OR is_null(lephare.mass_u68) OR is_null(cigale.mass_err)"}
       - {state: invalid_or_unsupported, reason: nonfinite_uncertainty_input,
-          when: "is_nan(lephare.mass_l68) OR is_nan(lephare.mass_u68) OR is_nan(cigale.mass_err)"}
+          when: "is_finite(lephare.mass_l68) == false OR is_finite(lephare.mass_u68) == false OR is_finite(cigale.mass_err) == false"}
       - {state: invalid_or_unsupported, reason: quantile_order_violation,
           when: "lephare.mass_u68 < lephare.mass_l68"}
       - {state: invalid_or_unsupported, reason: median_outside_quantile_interval,
@@ -144,6 +146,8 @@ state_machines:
     rules:
       - {state: missing, reason: missing_input,
          when: "is_null(lephare.sfr_med) OR is_null(cigale.sfr_inst)"}
+      - {state: invalid_or_unsupported, reason: nonfinite_point_input,
+         when: "is_finite(lephare.sfr_med) == false OR is_finite(cigale.sfr_inst) == false"}
       - {state: invalid_or_unsupported, reason: lephare_value_out_of_domain,
          when: "lephare.sfr_med < -20.0 OR lephare.sfr_med > 15.0"}
       - {state: nonpositive_log_undefined, reason: exact_zero_native_value,
@@ -152,6 +156,8 @@ state_machines:
          when: "cigale.sfr_inst < 0"}
       - {state: invalid_or_unsupported, reason: error_missing,
          when: "is_null(cigale.sfr_inst_err)"}
+      - {state: invalid_or_unsupported, reason: nonfinite_uncertainty_input,
+         when: "is_finite(cigale.sfr_inst_err) == false"}
       - {state: invalid_or_unsupported, reason: error_negative,
          when: "cigale.sfr_inst_err < 0"}
       - {state: floor_or_censoring_suspected, reason: error_interval_spans_zero,
@@ -165,6 +171,8 @@ state_machines:
     rules:
       - {state: missing, reason: missing_input,
          when: "is_null(lephare.sfr_med) OR is_null(cigale.sfr_100myr)"}
+      - {state: invalid_or_unsupported, reason: nonfinite_point_input,
+         when: "is_finite(lephare.sfr_med) == false OR is_finite(cigale.sfr_100myr) == false"}
       - {state: invalid_or_unsupported, reason: lephare_value_out_of_domain,
          when: "lephare.sfr_med < -20.0 OR lephare.sfr_med > 15.0"}
       - {state: nonpositive_log_undefined, reason: exact_zero_native_value,
@@ -173,6 +181,8 @@ state_machines:
          when: "cigale.sfr_100myr < 0"}
       - {state: invalid_or_unsupported, reason: error_missing,
          when: "is_null(cigale.sfr_100myr_err)"}
+      - {state: invalid_or_unsupported, reason: nonfinite_uncertainty_input,
+         when: "is_finite(cigale.sfr_100myr_err) == false"}
       - {state: invalid_or_unsupported, reason: error_negative,
          when: "cigale.sfr_100myr_err < 0"}
       - {state: floor_or_censoring_suspected, reason: error_interval_spans_zero,
@@ -187,7 +197,7 @@ state_machines:
       - {state: missing, reason: missing_uncertainty_input,
           when: "is_null(lephare.sfr_l68) OR is_null(lephare.sfr_u68)"}
       - {state: invalid_or_unsupported, reason: nonfinite_uncertainty_input,
-          when: "is_nan(lephare.sfr_l68) OR is_nan(lephare.sfr_u68)"}
+          when: "is_finite(lephare.sfr_l68) == false OR is_finite(lephare.sfr_u68) == false"}
       - {state: invalid_or_unsupported, reason: quantile_order_violation,
           when: "lephare.sfr_u68 < lephare.sfr_l68"}
       - {state: invalid_or_unsupported, reason: median_outside_quantile_interval,
@@ -202,7 +212,7 @@ state_machines:
       - {state: missing, reason: missing_uncertainty_input,
           when: "is_null(lephare.sfr_l68) OR is_null(lephare.sfr_u68)"}
       - {state: invalid_or_unsupported, reason: nonfinite_uncertainty_input,
-          when: "is_nan(lephare.sfr_l68) OR is_nan(lephare.sfr_u68)"}
+          when: "is_finite(lephare.sfr_l68) == false OR is_finite(lephare.sfr_u68) == false"}
       - {state: invalid_or_unsupported, reason: quantile_order_violation,
           when: "lephare.sfr_u68 < lephare.sfr_l68"}
       - {state: invalid_or_unsupported, reason: median_outside_quantile_interval,
@@ -227,6 +237,8 @@ state_machines:
     rules:
       - {state: missing, reason: missing_input,
           when: "is_null(lephare.ssfr_med) OR is_null(lephare.sfr_med) OR is_null(lephare.mass_med)"}
+      - {state: invalid_or_unsupported, reason: nonfinite_point_input,
+          when: "is_finite(lephare.ssfr_med) == false OR is_finite(lephare.sfr_med) == false OR is_finite(lephare.mass_med) == false"}
       - {state: invalid_or_unsupported, reason: lephare_value_out_of_domain,
           when: "lephare.ssfr_med < -20.0 OR lephare.ssfr_med > 0.0 OR lephare.sfr_med < -20.0 OR lephare.sfr_med > 15.0 OR lephare.mass_med < -20.0 OR lephare.mass_med > 15.0"}
       - {state: point_valid, reason: none, when: "true"}
@@ -340,7 +352,7 @@ scales:
       formula: "lephare.mass_u68 - lephare.mass_med"
       meaning: upper LePhare 68% quantile half-width
     sigma_mass_cig_dex:
-      formula: "cigale.mass_err / (cigale.mass * ln10)"
+      formula: "(cigale.mass_err / cigale.mass) / ln10"
       meaning: first-order propagation of the symmetric linear CIGALE error inside its declared approximation domain; not a distributional claim
     sigma_sys_mass_dex:
       kind: development_fitted
