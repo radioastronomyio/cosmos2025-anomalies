@@ -34,7 +34,7 @@ this review surface.
 
 | Field | Value |
 |---|---|
-| Proposal | `ta-v2-feature-contract` v0.2.0-proposed (`docs/research/ta-v2-design/feature-contract.yaml`) |
+| Proposal | `ta-v2-feature-contract` v0.3.0-proposed (`docs/research/ta-v2-design/feature-contract.yaml`) |
 | Validation | P2R-06a A1.9 regenerated run: 71/71 synthetic cases, 5/5 fit requests, 3/3 joint fit requests, 3/3 sigma_sys solve checks, 1/1 mathematical counterexamples, 1/1 binning demonstrations, 5/5 joint kernel checks, 5/5 joint estimator checks, 34/34 mutation controls caught, exit 0 (`validation-results.json`) |
 | Authority | P2R-06 v1.0 (Action Registry `rec4acLZWCuN1tJk9`, 2026-10-05); parent PR #6 merged 2026-10-16 at `156cb9eee863a9fabd14e9f828991042fbe59d4b` under Don's separate closeout instruction; amendment P2R-06a v1.2 (Action Registry `recdrZoPWx6IaizkN`, 2026-10-16 17:44 EDT; GPT-6 pre-run review incorporated in v1.1) |
 | Repaired baseline | All nine PR #6 review findings (R1-R9, Greptile review 5417842122 and Codex review 5417892132 on head `d4bc1a2`) demonstrated on the old behaviour and repaired; per-finding evidence in the P2R-06a worklog |
@@ -419,3 +419,10 @@ development data first, with its own reversible install boundary. It does
 not authorize production calibration, database installation, candidate
 publication, release, or upstream contact in this unit; each of those
 remains a separate approval.
+
+### 2026-12-24 floor-policy correction (A2.1)
+
+Heterogeneous directional scales can produce multiple crossings of the
+median-centered MAD objective. The proposed numeric floor requires a
+unique root over [0, 10] dex at the specified resolution. Ambiguous and
+unresolved fits carry NULL and remain exclusions for TA2-Q02 review.

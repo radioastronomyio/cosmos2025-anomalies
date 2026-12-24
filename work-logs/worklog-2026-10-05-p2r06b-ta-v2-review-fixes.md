@@ -1,0 +1,75 @@
+<!--
+---
+title: "Worklog — P2R-06b T_A v2 review fixes"
+spec: "spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06b-ta-v2-review-fixes.md"
+run_id: "20261224T090423Z-c2f838"
+status: "in-progress"
+started: "2026-12-24T09:04:23Z"
+finished: ""
+executor:
+  model: "gpt-6.2-sol"
+  runtime: "codex-cli 0.179.0"
+  duration: ""
+git:
+  repo: "/opt/agents/repos/cosmos2025-anomalies"
+  branch: "task/p2r06a-ta-v2-design-repairs"
+  base: "5dd8d0ddda3e277ad85c849e7a74451d777350d1"
+  commit: ""
+publication:
+  status: "pending"
+  ref: "https://github.com/radioastronomyio/cosmos2025-anomalies/pull/7"
+tags:
+  - type: work-log
+  - domain: testing
+---
+-->
+
+# Worklog — P2R-06b T_A v2 review fixes
+
+## Objective
+
+Execute the bounded synthetic and documentary repairs authorized under
+ACT-20261224-0a751c, using the frozen v0.2 specification with SHA-256
+`268c6bc15c5fb8b9d656066e29d7ff3bc27ab7fb42939fc442ee4bda29a06fbb`.
+The launch receipt reports GPT-6.2 Sol (`gpt-6.2-sol`), high effort.
+Execution is on ml01a as crainbramp, with Python 3.14.4, NumPy 2.5.4,
+PyYAML 6.0.3 and pytest 9.1.1 in the shared environment.
+
+## Gate checkpoints
+
+### Startup
+
+The clean amendment branch started at
+`5dd8d0ddda3e277ad85c849e7a74451d777350d1`, exactly one pickup-audit
+commit beyond the open PR 7 head `c26a0cd4661cfa56d29da3253420a46e22bb2abd`.
+That commit changes only the audit worklog and its index. The live PR base
+was `156cb9eee863a9fabd14e9f828991042fbe59d4b`. The central P2R-06a
+archive matched SHA-256 `77c612032c0e251c2ddbd45fb0b4746c323a5ae0d0aac60d4e9ef7378f466871`.
+The six tracked evidence pins matched the protected manifest. Copies and
+hashes are retained under `staging/2026-10-16-p2r06b-execution/`
+(ml01a-local, gitignored). Host checks confirmed crainbramp:agents on shared
+roots with mode 2775, inherited group-write ACLs and umask 0002.
+
+### A2.1 — floor isolation (G3)
+
+The same solver probe on the copied baseline and repaired source rejected
+both heterogeneous examples on the baseline as `no_admissible_systematic_solution`.
+The repaired output returns NULL with `ambiguous_systematic_solution`
+and two brackets containing the independent roots 0.04541981380197144 and
+1.3316599157384856 dex, and 0.03321779363173602 and 0.17559908862466383 dex,
+respectively. The equal-initial-ratios control changed from
+`zero_residual_spread` to ambiguity with roots near 0.0416785944075
+and 1.3301722104908 dex. The analytic unequal-scale controls returned
+2.9499849219953944 dex (oracle 2.949984921995365), 0 dex, and no root
+in [0, 10] dex. A zero boundary root alongside a root near
+0.0369066081536 dex is ambiguous. The near-tangent control returns
+`systematic_solution_unresolved`. All-zero and invalid arrays remain
+separate dispositions.
+
+Interval propagation bounds each ratio, the two median order statistics
+and the piecewise derivative in squared sigma. Only monotonic intervals
+with bracketed crossings are bisected. A scratch mutant restoring the
+initial-negative shortcut returned no solution on the two-root control
+and failed its oracle. The targeted pytest selection
+`-k 'test_floor or test_sigma_sys_solve_policy_checks'` passed 17 tests
+with 87 deselected. This evidence is synthetic. TA2-Q02 remains open.

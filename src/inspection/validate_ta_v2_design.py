@@ -462,61 +462,187 @@ def evaluate_directional_score(residual, delta, lo, hi, cig, sys_sigma, guards, 
 
 
 def solve_sigma_sys(residuals, scales, constants):
-    """Deterministic robust-spread solve for sigma_sys (A1.3, declared policy).
+    """Isolate the roots of 1.4826 times median-centered MAD minus one.
 
-    Solves g(sigma) = 1.4826 * median(|r_i / sqrt(s_i^2 + sigma^2)|) == 1 by
-    bisection under the contract's declared tolerance/iteration policy.
-    Returns a dict with state, value, reason. Pure; synthetic inputs only.
+    Bound each standardized residual by its monotone endpoint values, then
+    propagate bounds through both order statistics and the absolute values.
+    Propagate derivative bounds with respect to sigma squared, including
+    every possible median selector and both sides of any absolute-value kink.
+    Only certified monotonic brackets can establish a unique crossing.
     """
     import math
+    from statistics import median
 
     tolerance = float(constants.get("sigma_sys_solve_tolerance", 1e-10))
     max_iter = int(constants.get("sigma_sys_max_iterations", 200))
     upper = float(constants.get("sigma_sys_search_upper_dex", 10.0))
-    interval_tol = float(constants.get("sigma_sys_interval_tolerance", 1e-12))
+    resolution = float(constants.get("sigma_sys_interval_tolerance", 1e-12))
+    brackets = set()
 
-    pairs = [(r, s) for r, s in zip(residuals, scales) if r is not None and s is not None]
-    if not pairs:
-        return {"state": "invalid_or_unsupported", "value": None, "reason": "no_admissible_systematic_solution"}
+    def result(reason, status, value=None):
+        return {
+            "state": "point_valid" if value is not None else "invalid_or_unsupported",
+            "reason": reason,
+            "value": value,
+            "search_interval": [0.0, upper],
+            "root_brackets": sorted(map(list, brackets)),
+            "root_count_lower_bound": len(brackets),
+            "resolution": resolution,
+            "resolution_status": status,
+        }
 
-    def median(values):
-        ordered = sorted(values)
-        n = len(ordered)
-        mid = n // 2
-        return ordered[mid] if n % 2 else (ordered[mid - 1] + ordered[mid]) / 2.0
+    if not residuals or len(residuals) != len(scales):
+        return result("invalid_systematic_inputs", "invalid")
+    if any(r is None or not math.isfinite(r) for r in residuals) or any(
+        s is None or not math.isfinite(s) or s <= 0 for s in scales
+    ):
+        return result("invalid_systematic_inputs", "invalid")
+    if not any(residuals) or (len(set(residuals)) == len(set(scales)) == 1):
+        return result("zero_residual_spread", "excluded")
+    pairs = list(zip(residuals, scales, strict=True))
 
-    def g(sigma):
-        ratios = [r / math.sqrt(s * s + sigma * sigma) for r, s in pairs]
+    def objective(sigma):
+        ratios = [r / math.hypot(s, sigma) for r, s in pairs]
         center = median(ratios)
-        return 1.4826 * median([abs(x - center) for x in ratios])
+        return 1.4826 * median(abs(x - center) for x in ratios) - 1.0
 
-    def mad_zero():
-        ratios = [r / s for r, s in pairs if s != 0]
-        if not ratios:
-            return True
-        center = median(ratios)
-        return median([abs(x - center) for x in ratios]) == 0
+    def outward(low, high):
+        return math.nextafter(low, -math.inf), math.nextafter(high, math.inf)
 
-    if mad_zero():
-        return {"state": "invalid_or_unsupported", "value": None, "reason": "zero_residual_spread"}
-    g0 = g(0.0)
-    if abs(g0 - 1.0) <= tolerance:
-        return {"state": "point_valid", "value": 0.0, "reason": "none"}
-    if g0 < 1.0:
-        return {"state": "invalid_or_unsupported", "value": None, "reason": "no_admissible_systematic_solution"}
-    low, high = 0.0, upper
-    for _ in range(max_iter):
-        mid = (low + high) / 2.0
-        if high - low <= interval_tol:
+    def subtract(left, right):
+        return outward(left[0] - right[1], left[1] - right[0])
+
+    def median_bounds(values, slopes):
+        lows = sorted(lo for lo, _ in values)
+        highs = sorted(hi for _, hi in values)
+        slope_lows, slope_highs = [], []
+        ranks = range((len(values) - 1) // 2, len(values) // 2 + 1)
+        for rank in ranks:
+            candidates = [
+                slope for (lo, hi), slope in zip(values, slopes, strict=True)
+                if lo <= highs[rank] and hi >= lows[rank]
+            ]
+            slope_lows.append(min(lo for lo, _ in candidates))
+            slope_highs.append(max(hi for _, hi in candidates))
+        return (
+            outward(median(lows), median(highs)),
+            outward(sum(slope_lows) / len(ranks), sum(slope_highs) / len(ranks)),
+        )
+
+    def bounds(low, high):
+        ratios, slopes = [], []
+        for r, s in pairs:
+            ratio_limits, slope_limits = [], []
+            for endpoint in (low, high):
+                norm = math.hypot(s, endpoint)
+                norm_low, norm_high = outward(norm, norm)
+                if norm_low <= 0:
+                    raise ArithmeticError("cannot enclose subnormal scale")
+                ratio = outward(*sorted((r / norm_low, r / norm_high)))
+                ratio_limits.extend(ratio)
+                derivative = outward(-0.5 * ratio[1], -0.5 * ratio[0])
+                for _ in range(2):
+                    derivative = outward(
+                        min(derivative[0] / norm_low, derivative[0] / norm_high),
+                        max(derivative[1] / norm_low, derivative[1] / norm_high),
+                    )
+                slope_limits.extend(derivative)
+            ratios.append((min(ratio_limits), max(ratio_limits)))
+            slopes.append((min(slope_limits), max(slope_limits)))
+        center, center_slope = median_bounds(ratios, slopes)
+        distances, distance_slopes = [], []
+        for ratio, slope in zip(ratios, slopes, strict=True):
+            lo, hi = subtract(ratio, center)
+            a, b = subtract(slope, center_slope)
+            if lo >= 0:
+                distances.append((lo, hi))
+                distance_slopes.append((a, b))
+            elif hi <= 0:
+                distances.append((-hi, -lo))
+                distance_slopes.append((-b, -a))
+            else:
+                distances.append((0.0, max(-lo, hi)))
+                extreme = max(abs(a), abs(b))
+                distance_slopes.append((-extreme, extreme))
+        spread, slope = median_bounds(distances, distance_slopes)
+        spread = subtract(outward(1.4826 * spread[0], 1.4826 * spread[1]), (1.0, 1.0))
+        return spread, slope
+
+    if any(not math.isfinite(r / s) or not math.isfinite((r / s) / s / s)
+           for r, s in pairs):
+        return result("systematic_solution_unresolved", "numeric_range")
+
+    def sign_at(sigma):
+        (low, high), _ = bounds(sigma, sigma)
+        return int(low > 0) - int(high < 0)
+
+    def isolate(low, high, left):
+        # Keep certified opposite-sign endpoints throughout. If roundoff
+        # obscures the midpoint sign, try the two quarter points as well.
+        for _ in range(max_iter):
+            if high - low <= resolution:
+                return (low, high) if abs(objective((low + high) / 2)) <= tolerance else None
+            mid = (low + high) / 2
+            samples = (mid, (low + mid) / 2, (mid + high) / 2)
+            narrowed = False
+            for point in samples:
+                if low < point < high and (sign := sign_at(point)):
+                    if sign == left:
+                        low = point
+                    else:
+                        high = point
+                    narrowed = True
+                    break
+            if not narrowed:
+                return None
+        return None
+
+    unresolved = False
+    pending = [(0.0, upper)]
+    for _ in range(max_iter * 32):
+        if not pending:
             break
-        if g(mid) >= 1.0:
-            low = mid
+        low, high = pending.pop()
+        try:
+            (obj_low, obj_high), (slope_low, slope_high) = bounds(low, high)
+            if obj_low > 0 or obj_high < 0:
+                continue
+            if slope_high < 0 or slope_low > 0:
+                left, right = sign_at(low), sign_at(high)
+                if left and right:
+                    if left != right:
+                        bracket = isolate(low, high, left)
+                        if bracket is None:
+                            unresolved = True
+                        else:
+                            brackets.add(bracket)
+                    if len(brackets) >= 2:
+                        return result("ambiguous_systematic_solution", "multiple_roots")
+                    continue
+                # A computed boundary equality alone cannot establish
+                # uniqueness. This interval already has a strict derivative
+                # sign and all other intervals still require classification.
+                if low == 0 and not left and objective(low) == 0:
+                    brackets.add((low, low))
+                    continue
+                if high == upper and not right and objective(high) == 0:
+                    brackets.add((high, high))
+                    continue
+        except (ArithmeticError, ValueError):
+            return result("systematic_solution_unresolved", "numeric_range")
+        if high - low <= resolution:
+            unresolved = True
         else:
-            high = mid
-    sigma = (low + high) / 2.0
-    if abs(g(sigma) - 1.0) > tolerance:
-        return {"state": "invalid_or_unsupported", "value": None, "reason": "sigma_sys_solve_failed"}
-    return {"state": "point_valid", "value": sigma, "reason": "none"}
+            mid = (low + high) / 2
+            pending.extend(((mid, high), (low, mid)))
+    if len(brackets) >= 2:
+        return result("ambiguous_systematic_solution", "multiple_roots")
+    if pending or unresolved:
+        return result("systematic_solution_unresolved", "incomplete_isolation")
+    if brackets:
+        low, high = next(iter(brackets))
+        return result("none", "unique_root", (low + high) / 2)
+    return result("no_admissible_systematic_solution", "excluded")
 
 
 def output_decl(contract, name):
@@ -1989,9 +2115,10 @@ def run_validation(contract, fixtures, identity, paths):
             outcome["state"] == expected.get("state")
             and outcome["reason"] == expected.get("reason", "none")
             and (
-                expected.get("value") is None
+                (outcome["value"] is None and expected.get("value") is None)
                 or (
-                    outcome["value"] is not None
+                    expected.get("value") is not None
+                    and outcome["value"] is not None
                     and abs(outcome["value"] - expected["value"])
                     <= NUMERIC_TOLERANCE * max(1.0, abs(expected["value"]))
                 )

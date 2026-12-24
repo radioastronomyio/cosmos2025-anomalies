@@ -19,7 +19,7 @@
 
 contract:
   id: ta-v2-feature-contract
-  version: 0.2.0-proposed
+  version: 0.3.0-proposed
   status: proposed_not_adopted
   grain: one row per photometry catalog source
   key: [catalog_id]
@@ -347,14 +347,17 @@ scales:
       parameter_domain: finite and nonnegative
       determination_rule: "robust-spread rule: chosen on development-tile POP-MASS residuals so 1.4826 * MAD(residual / directional scale) == 1; the directional scale uses the side-selected half-width from width_selection; the historical 0.1 dex floor is context, not an approved v2 constant"
       solve_policy:
-        objective: "g(sigma) = 1.4826 * MAD(residual_i / sqrt(scale_i^2 + sigma^2)) with MAD = median(|x - median(x)|); all ratios share the positive factor scale_i/sqrt(scale_i^2+sigma^2), so g is non-increasing in sigma"
+        objective: "g(sigma) = 1.4826 * MAD(residual_i / sqrt(scale_i^2 + sigma^2)) with MAD = median(|x - median(x)|)"
         median_convention: "even counts average the two middle order statistics"
-        zero_case: "|g(0) - 1| <= sigma_sys_solve_tolerance -> sigma_sys = 0"
-        zero_spread_case: "MAD(residual_i / scale_i) == 0 at sigma = 0 -> unsupported with reason zero_residual_spread"
-        no_solution_case: "g(0) < 1 - sigma_sys_solve_tolerance -> unsupported with reason no_admissible_systematic_solution; a negative floor is never fabricated and the historical constants are not restored"
-        method: "bisection on [0, sigma_sys_search_upper_dex]"
-        iteration_limits: "at most sigma_sys_max_iterations iterations or interval width <= sigma_sys_interval_tolerance, whichever comes first"
-        acceptance: "|g(sigma) - 1| <= sigma_sys_solve_tolerance, else unsupported with reason sigma_sys_solve_failed"
+        input_domain: "equal nonempty arrays with finite residuals and strictly positive finite base scales"
+        search_interval: "[0, sigma_sys_search_upper_dex], inclusive"
+        zero_case: "a root at zero is eligible subject to the same uniqueness assessment"
+        zero_spread_case: "all-zero residuals or identical residuals and scales give identically zero spread"
+        no_solution_case: "interval exclusion establishes no root in the declared range -> no_admissible_systematic_solution"
+        multiple_solutions: "two resolved roots -> ambiguous_systematic_solution, NULL"
+        unresolved: "incomplete isolation, possible tangency or unresolved close roots -> systematic_solution_unresolved, NULL"
+        method: "interval bounds on residual ratios, order statistics and derivatives, with bisection only in strictly monotonic brackets"
+        acceptance: "one established root at sigma_sys_interval_tolerance resolution and |g(sigma) - 1| <= sigma_sys_solve_tolerance"
         proposal_status: proposed_not_adopted, closed by TA2-Q02; no real-data fit occurs in this unit
     combined_formula: "sqrt(w_selected^2 + sigma_mass_cig_dex^2 + sigma_sys_mass_dex^2) where w_selected is the side-selected half-width"
     zero_scale_guard: "combined scale < 1.0e-12 -> score state invalid_or_unsupported, reason zero_combined_scale"

@@ -646,3 +646,70 @@ class TestIdentityIntegrity:
         proc = run_validator("--identity", str(scratch), tmp_path=tmp_path)
         assert proc.returncode != 0
         assert "identity_mismatch" in proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize(
+    ("r", "s", "roots"),
+    [
+        ([.1, 1.001, 2.97], [.01, .1, .3], [.04541981380197144, 1.3316599157384856]),
+        ([-.026, .026, 1, .661, -.245, -.190], [.043, .825, .017, .021, .230, .254],
+         [.03321779363173602, .17559908862466383]),
+        ([.1, 1, 3], [.01, .1, .3], [.041678594407545, 1.33017221049076]),
+        ([0.006744907594765952, 0.04046944556859571, 0.2023472278429786],
+         [.01, .03, .1], [0, .0369066081536]),
+    ],
+)
+def test_floor_retains_both_resolved_roots(r, s, roots):
+    from src.inspection.validate_ta_v2_design import solve_sigma_sys
+
+    result = solve_sigma_sys(r, s, {})
+    assert result["reason"] == "ambiguous_systematic_solution"
+    assert result["value"] is None
+    assert result["root_count_lower_bound"] == 2
+    for root, (low, high) in zip(roots, result["root_brackets"], strict=True):
+        assert low <= root <= high
+        assert high - low <= 1e-12
+
+
+@pytest.mark.parametrize("a", [2, .3 / 1.4826, .01, 0])
+def test_floor_matches_analytic_unequal_scale_oracle(a):
+    import math
+    from src.inspection.validate_ta_v2_design import solve_sigma_sys
+
+    result = solve_sigma_sys([-a, 0, a], [.1, .2, .3], {})
+    if a == 0:
+        assert result["reason"] == "zero_residual_spread"
+    elif a == .01:
+        assert result["reason"] == "no_admissible_systematic_solution"
+    else:
+        assert result["value"] == pytest.approx(math.sqrt((1.4826 * a)**2 - .3**2), abs=1e-12)
+        assert result["root_count_lower_bound"] == 1
+        return
+    assert result["value"] is None
+
+
+def test_floor_cannot_exclude_a_possible_tangency():
+    import math
+    from src.inspection.validate_ta_v2_design import solve_sigma_sys
+
+    # At this stationary point the gap between rows two and one peaks.
+    # Normalize the peak to one, within the uncertainty of the representation.
+    q = 2**(2/3)
+    peak = math.sqrt((.09 - q * .01) / (q - 1))
+    factor = 1 / (1.4826 * (2/math.hypot(.3, peak) - 1/math.hypot(.1, peak)))
+    result = solve_sigma_sys([factor, 2*factor, 100*factor], [.1, .3, 1], {})
+    assert result["reason"] == "systematic_solution_unresolved"
+    assert result["value"] is None
+
+
+@pytest.mark.parametrize(
+    ("r", "s"),
+    [([1, 2], [1]), ([], []), ([float("nan")], [1]),
+     ([1], [float("inf")]), ([None], [1]), ([1], [0]), ([1], [-1])],
+)
+def test_floor_rejects_invalid_inputs(r, s):
+    from src.inspection.validate_ta_v2_design import solve_sigma_sys
+
+    result = solve_sigma_sys(r, s, {})
+    assert result["reason"] == "invalid_systematic_inputs"
+    assert result["value"] is None

@@ -158,10 +158,15 @@ explicitly *not* a calibrated Gaussian significance or n-sigma; that
 would require an approved validation argument (TA2-Q02). The
 `sigma_sys_*` determination rule (1.4826 × MAD of residual over the
 **directional** combined scale equals 1 on development) carries a
-declared finite-nonnegative domain and a deterministic bisection solve
-policy with explicit `no_admissible_systematic_solution` and
-`zero_residual_spread` unsupported results; a negative floor is never
-fabricated and the historical 0.1/0.2 dex constants are not restored.
+finite positive base-scale domain. The solve uses interval bounds on the
+median-centered MAD and its derivative over [0, 10] dex, and bisects only
+within a monotonic interval. It reports a numeric floor only for a unique
+solution, including a possible zero floor. Two isolated roots yield
+`ambiguous_systematic_solution`. Possible tangencies, insufficient numerical
+resolution, or exhausted isolation yield `systematic_solution_unresolved`.
+Both states carry NULL. Exclusion of all roots in the interval yields
+`no_admissible_systematic_solution`. Identically zero spread has its own
+`zero_residual_spread` reason.
 CQ6's zero zero-width/reversed counts do not establish absence of
 missing or non-finite quantiles; the guards are fail-closed protection,
 not a correction for observed data. These proposed scale details remain
@@ -172,7 +177,7 @@ context, not v2 constants. The contract replaces them with a
 development-only determination rule (robust spread of residual over the
 directional scale = 1) whose result is carried with
 `center_model_id`/`scale_model_id`; any new floor value is an approval
-question, not a silent constant. The solve policy (bisection, declared
+question, not a silent constant. The solve policy (interval isolation, declared
 tolerances, explicit unsupported results) is part of the TA2-Q02 proposal;
 when no admissible nonnegative solution exists the output is unsupported,
 never a fabricated negative floor.
