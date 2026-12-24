@@ -55,9 +55,13 @@ evaluation split.
 | validation | comparison among **declared** choices only (section 2); tie-breaks fixed in writing before any outcome is seen | new choices invented after seeing outcomes |
 | holdout | one evaluation, once, after the contract and artifact identities below are frozen | rerolling, rebalancing, row-random fallback, second attempts |
 
-Enforced synthetically by the gate 6.3 validator (fit requests FX-P1..P4:
-validation/holdout IDs in a fit request rejected; one source cannot sit in
-two partitions or as duplicate training rows; mutation M3 caught).
+Each synthetic fitter validates the full training request before estimation.
+Every row requires one explicit development assignment. Missing assignments,
+duplicate assignments or training IDs, conflicting assignments, unknown
+labels, and validation or holdout rows reject the request. Fixture generation
+can build explicit synthetic maps before the request reaches a fitter.
+These controls exercise the synthetic interfaces. Real-data separation
+remains a separate review question.
 
 ## 2. Declared model choices (the complete comparison set)
 

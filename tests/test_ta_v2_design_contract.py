@@ -852,3 +852,74 @@ def test_zero_residual_does_not_bypass_width_guards(width, reason):
     assert score is None
     assert state != "point_valid"
     assert observed == reason
+
+
+@pytest.mark.parametrize(
+    ("problem", "diagnostic"),
+    [("missing_map", "missing partition assignment map"), ("empty_map", "unassigned_partition"),
+     ("missing_id", "unassigned_partition"), ("unknown", "unknown partition label"),
+     ("duplicate_assignment", "duplicate partition assignment"), ("conflict", "two partitions"),
+     ("validation", "validation or holdout"), ("holdout", "validation or holdout"),
+     ("duplicate_row", "duplicate training rows"), ("development", None)],
+)
+@pytest.mark.parametrize("fitter", ["center", "scale", "joint_inst", "joint_100"])
+def test_fit_boundaries_guard_before_estimation(finite_case, monkeypatch, fitter, problem, diagnostic):
+    from src.inspection import validate_ta_v2_design as v
+
+    contract, _, _ = finite_case
+    constants = dict(center_min_cell_support=1, joint_min_cell_support=2,
+                     joint_min_global_support=2, joint_min_covariance_rows=2)
+    rows = [{"catalog_id": cid, "residual": residual, "base_scale": .1,
+             "lephare.zpdf_med": .5 + cid, "photometry_primary.mag_auto_f444w": 20 + cid,
+             "delta_mass_dex": residual, "residual_mass_dex": residual,
+             "residual_sfr_T_dex": residual}
+            for cid, residual in [(1, -2), (2, 2)]]
+    assignments = [{"catalog_id": cid, "split": "development"} for cid in (1, 2)]
+    if problem in ("unknown", "validation", "holdout"):
+        assignments[0]["split"] = problem
+    if problem in ("duplicate_assignment", "conflict"):
+        assignments.append(dict(assignments[0], split="holdout" if problem == "conflict" else "development"))
+    if problem == "missing_id":
+        assignments.pop()
+    if problem == "empty_map":
+        assignments.clear()
+    if problem == "missing_map":
+        assignments = None
+    if problem == "duplicate_row":
+        rows.append(dict(rows[0]))
+
+    called = []
+
+    def spy(name):
+        function = getattr(v, name)
+
+        def observe(*args, **kwargs):
+            called.append(name)
+            return function(*args, **kwargs)
+
+        monkeypatch.setattr(v, name, observe)
+
+    spec = {"row_blocks": rows}
+    if assignments is not None:
+        spec["partition_assignment"] = assignments
+    if fitter == "center":
+        spy("_quantile")
+        model, reasons = v.build_center_from_rows(spec, contract)
+    elif fitter == "scale":
+        spy("solve_sigma_sys")
+        model = v.fit_systematic_floor(rows, assignments, constants)
+        reasons = model.get("guard_reasons", [])
+    else:
+        spy("winsorized_covariance")
+        grid = {"z_bin_edges": [0, 6], "mag_bin_edges": [0, 40]}
+        model = v.fit_joint_model(spec, grid, constants, timescale=fitter.removeprefix("joint_"))
+        reasons = model["guard_reasons"]
+    if diagnostic is None:
+        assert called and not reasons
+        assert model["state"] in ("ok", "point_valid")
+    else:
+        assert not called
+        assert any(diagnostic in reason for reason in reasons)
+        assert model["state"] == "invalid"
+        assert model.get("value") is None
+        assert not {"cells", "z_only", "global", "global_constant", "cell_values"} & model.keys()

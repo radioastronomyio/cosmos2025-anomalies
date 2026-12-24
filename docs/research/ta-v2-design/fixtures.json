@@ -2155,6 +2155,7 @@
   "sigma_sys_solve_checks": [
     {
       "id": "SOLVE-1",
+      "synthetic_development": true,
       "description": "Solvable synthetic case: equal scales give an analytic oracle sqrt((1.4826*median|r|)^2 - s^2)",
       "residuals": [
         0.2,
@@ -2176,6 +2177,7 @@
     },
     {
       "id": "SOLVE-2",
+      "synthetic_development": true,
       "description": "No admissible solution: residuals already smaller than the quoted scales; no negative floor is fabricated",
       "residuals": [
         0.01,
@@ -2193,6 +2195,7 @@
     },
     {
       "id": "SOLVE-3",
+      "synthetic_development": true,
       "description": "Zero spread: identical residuals give MAD zero; unsupported rather than an invented sigma_sys",
       "residuals": [
         0.05,
@@ -2226,6 +2229,7 @@
   ],
   "center_constructions": {
     "CONSTR-1": {
+      "synthetic_development": true,
       "provenance": "synthetic",
       "description": "Slope-reversal population: delta depends on magnitude with slope +0.002 below z 5.5 and -0.002 above; the quantile top bin spans roughly z 3 to 8 so the forced 5.5 edge splits it; demo cells carry >= 220 unique sources",
       "delta_rule": {
@@ -2565,6 +2569,7 @@
       ]
     },
     "CONSTR-2": {
+      "synthetic_development": true,
       "provenance": "synthetic",
       "description": "Sparse high-redshift population: upper-bin per-cell support 45 falls back to the z-only estimate (225) which retains a known magnitude bias",
       "delta_rule": {
@@ -2904,6 +2909,7 @@
       ]
     },
     "CONSTR-3": {
+      "synthetic_development": true,
       "provenance": "synthetic",
       "description": "Support wholly below 5.5 with collapsing duplicate quantile edges: four distinct z values yield three effective bins and the forced edge is not inserted",
       "delta_rule": {
@@ -3045,6 +3051,7 @@
       "grid_from": "CONSTR-1",
       "per_timescale": {
         "inst": {
+          "synthetic_development": true,
           "base_catalog_id": 980000,
           "row_blocks": [
             {
@@ -3078,6 +3085,7 @@
           ]
         },
         "100": {
+          "synthetic_development": true,
           "base_catalog_id": 981000,
           "row_blocks": [
             {
@@ -3118,6 +3126,7 @@
       "grid_from": "CONSTR-1",
       "per_timescale": {
         "inst": {
+          "synthetic_development": true,
           "base_catalog_id": 982000,
           "row_blocks": [
             {
@@ -3165,6 +3174,7 @@
           ]
         },
         "100": {
+          "synthetic_development": true,
           "base_catalog_id": 983000,
           "row_blocks": [
             {
@@ -3219,6 +3229,7 @@
       "grid_from": "CONSTR-1",
       "per_timescale": {
         "inst": {
+          "synthetic_development": true,
           "base_catalog_id": 984000,
           "row_blocks": [
             {
@@ -3231,6 +3242,7 @@
           ]
         },
         "100": {
+          "synthetic_development": true,
           "base_catalog_id": 985000,
           "row_blocks": [
             {

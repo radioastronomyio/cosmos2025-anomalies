@@ -101,3 +101,18 @@ of 0.25 and standardized components (0, 2). This matches the independent
 quadratic-form result. A scratch zero-width mutant fails the marginal
 oracle. Focused checks passed 23 tests (159 deselected), including sign,
 invalid widths and a valid 1e-200 scale.
+
+### A2.4 — explicit assignments at fit entry (N2)
+
+A2.3 commit `4d5b024881bb7ca80cdcafa344d7ba4ab7d9491e`.
+The baseline center and joint fitters synthesized development maps when
+none were supplied. They also returned model parameters with explicit
+holdout requests, alongside 13,820 and 200 guard diagnostics respectively.
+The repaired fitters reject those requests before any estimator invocation
+and return no fitted parameters. The baseline outer validator already
+rejected the explicit validation injection M27 with exit 1. No real
+holdout exposure is inferred. The scale checks now call an
+assignment-guarded wrapper before the pure solver. Forty direct boundary
+checks covered nine rejection classes and an explicit-development control
+at the center, scale and each joint timescale entry. The focused suite
+passed 50 tests (172 deselected).

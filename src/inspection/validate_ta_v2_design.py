@@ -955,7 +955,7 @@ def evaluate_case(contract, case, scenarios):
             state, reason = "not_in_population", "not_in_population"
         elif r[0] is None or r[1] is None:
             state, reason = "unsupported", "residual_unavailable"
-        elif not model:
+        elif not model or model.get("state", "ok") != "ok":
             state, reason = "unsupported", "covariance_model_absent"
         else:
             z_rec = record.get("lephare.zpdf_med")
@@ -1087,6 +1087,8 @@ def evaluate_center(scenario, record, contract=None):
             )
         if kind == "C1-fitted":
             model = scenario["_built_model"]
+            if model.get("state") != "ok":
+                return None, "unsupported", None
             return resolve_center_model(model, z, mag, min_support)
         if z is None or mag is None:
             return scenario["global_constant"], "out_of_hull", None
@@ -1180,10 +1182,15 @@ def partition_guard(rows, assignment_rows):
     """
     reasons = []
     assignment = {}
-    for entry in assignment_rows:
+    if assignment_rows is None:
+        reasons.append("missing partition assignment map")
+    for entry in assignment_rows or []:
         cid = entry["catalog_id"]
-        if cid in assignment and assignment[cid] != entry["split"]:
-            reasons.append(f"catalog_id {cid} appears in two partitions")
+        if cid in assignment:
+            if assignment[cid] != entry["split"]:
+                reasons.append(f"catalog_id {cid} appears in two partitions")
+            else:
+                reasons.append(f"duplicate partition assignment for catalog_id {cid}")
         assignment[cid] = entry["split"]
     for cid, split in sorted(assignment.items()):
         if split not in ("development", "validation", "holdout"):
@@ -1223,7 +1230,11 @@ def build_center_from_rows(construction, contract, force_no_edge=False):
         forced = None
 
     rows = expand_construction_rows(construction)
-    guard_reasons = partition_guard(rows, construction["partition_assignment"])
+    guard_reasons = partition_guard(rows, construction.get("partition_assignment"))
+    if guard_reasons:
+        return {"state": "invalid", "reason": "partition_guard_failed"}, guard_reasons
+    if not rows:
+        return {"state": "invalid", "reason": "empty_training_rows"}, guard_reasons
 
     points = []
     for row in rows:
@@ -1284,14 +1295,12 @@ def expand_construction_rows(construction):
         delta = rule.get("intercept", 0.0) + slope * (mag - rule.get("pivot_mag", 24.0))
         for _ in range(repeat):
             rows.append({
-                "catalog_id": next_id,
+                "catalog_id": block.get("catalog_id", next_id),
                 "lephare.zpdf_med": z,
                 "photometry_primary.mag_auto_f444w": mag,
                 "delta_mass_dex": delta,
             })
             next_id += 1
-    assignment = [{"catalog_id": r["catalog_id"], "split": "development"} for r in rows]
-    construction["partition_assignment"] = construction.get("partition_assignment", assignment)
     return rows
 
 
@@ -1320,8 +1329,13 @@ def run_binning_demonstrations(fixtures, contract, built_models):
     results = []
     failures = []
     for demo in fixtures.get("binning_demonstrations", []):
-        construction = fixtures["center_constructions"][demo["construction"]]
-        model_with, _ = built_models[demo["construction"]], None
+        construction = synthetic_fit_request(
+            fixtures["center_constructions"][demo["construction"]], expand_construction_rows,
+        )
+        model_with = built_models[demo["construction"]]
+        if model_with["state"] != "ok":
+            failures.append(f"binning_demonstration:{demo['id']}:invalid_center")
+            continue
         model_without, _ = build_center_from_rows(construction, contract, force_no_edge=True)
         tolerance = float(demo["tolerance"])
         with_residuals, without_residuals = [], []
@@ -1456,11 +1470,30 @@ def expand_joint_rows(spec):
                 "residual_sfr_T_dex": block["residual_sfr_T_dex"],
             })
             next_id += 1
-    if "partition_assignment" not in spec:
-        spec["partition_assignment"] = [
-            {"catalog_id": r["catalog_id"], "split": "development"} for r in rows
-        ]
     return rows
+
+
+def synthetic_development_assignments(rows):
+    """Materialize fixture-declared development assignments before a fit."""
+    return [{"catalog_id": row["catalog_id"], "split": "development"} for row in rows]
+
+
+def synthetic_fit_request(specification, expand):
+    request = dict(specification)
+    if request.get("synthetic_development") is True and "partition_assignment" not in request:
+        request["partition_assignment"] = synthetic_development_assignments(expand(request))
+    return request
+
+
+def fit_systematic_floor(rows, assignments, constants):
+    """Guard the data-to-scale request before passing values to the pure solver."""
+    reasons = partition_guard(rows, assignments)
+    if reasons:
+        return {"state": "invalid", "value": None, "reason": "partition_guard_failed",
+                "guard_reasons": reasons}
+    return solve_sigma_sys(
+        [row["residual"] for row in rows], [row["base_scale"] for row in rows], constants,
+    )
 
 
 _JOINT_FIT_INJECTIONS = []
@@ -1477,15 +1510,16 @@ def fit_joint_model(fit_spec, grid, constants, fit_name=None, timescale=None):
     min_cell = int(constants.get("joint_min_cell_support", 200))
     min_global = int(constants.get("joint_min_global_support", 200))
     rows = expand_joint_rows(fit_spec)
+    assignments = fit_spec.get("partition_assignment")
     for injection in _JOINT_FIT_INJECTIONS:
         if injection.get("fit") == fit_name and injection.get("timescale") == timescale:
             injected = dict(injection["row"])
             injected["catalog_id"] = 999999
             rows.append(injected)
-            fit_spec.setdefault("partition_assignment", []).append(
-                {"catalog_id": 999999, "split": injection["split"]}
-            )
-    guard_reasons = partition_guard(rows, fit_spec.get("partition_assignment", []))
+            assignments = [*(assignments or []), {"catalog_id": 999999, "split": injection["split"]}]
+    guard_reasons = partition_guard(rows, assignments)
+    if guard_reasons:
+        return {"state": "invalid", "reason": "partition_guard_failed", "guard_reasons": guard_reasons}
     z_edges = grid["z_bin_edges"]
     mag_edges = grid["mag_bin_edges"]
     cells, z_only = {}, {}
@@ -2078,7 +2112,8 @@ def run_validation(contract, fixtures, identity, paths):
     scenarios = fixtures["declared_center_scenarios"]
     built_models = {}
     for name, construction in fixtures.get("center_constructions", {}).items():
-        model, guard_reasons = build_center_from_rows(construction, contract)
+        request = synthetic_fit_request(construction, expand_construction_rows)
+        model, guard_reasons = build_center_from_rows(request, contract)
         built_models[name] = model
         for reason in guard_reasons:
             failures.append(f"construction_partition:{name}:{reason}")
@@ -2092,7 +2127,11 @@ def run_validation(contract, fixtures, identity, paths):
     for name, fit in fixtures.get("joint_fits", {}).items():
         grid = built_models[fit["grid_from"]]
         for timescale, spec in fit["per_timescale"].items():
-            model = fit_joint_model(spec, grid, constants_all, fit_name=name, timescale=timescale)
+            request = synthetic_fit_request(spec, expand_joint_rows)
+            if grid["state"] == "ok":
+                model = fit_joint_model(request, grid, constants_all, fit_name=name, timescale=timescale)
+            else:
+                model = {"state": "invalid", "reason": "invalid_center_grid"}
             joint_models[(name, timescale)] = model
             for reason in model.get("guard_reasons", []):
                 failures.append(f"joint_fit_partition:{name}:{timescale}:{reason}")
@@ -2129,7 +2168,12 @@ def run_validation(contract, fixtures, identity, paths):
     solve_results = []
     constants = {c["name"]: c["value"] for c in contract["declared_constants"]}
     for check in fixtures.get("sigma_sys_solve_checks", []):
-        outcome = solve_sigma_sys(check["residuals"], check["scales"], constants)
+        rows = [
+            {"catalog_id": catalog_id, "residual": residual, "base_scale": scale}
+            for catalog_id, (residual, scale) in enumerate(zip(check["residuals"], check["scales"], strict=True))
+        ]
+        assignments = synthetic_development_assignments(rows) if check.get("synthetic_development") else check.get("partition_assignment")
+        outcome = fit_systematic_floor(rows, assignments, constants)
         expected = check["expect"]
         ok = (
             outcome["state"] == expected.get("state")
@@ -2154,8 +2198,9 @@ def run_validation(contract, fixtures, identity, paths):
     failures.extend(math_failures)
     joint_fit_request_results = []
     for request in fixtures.get("joint_fit_requests", []):
-        rows = expand_joint_rows(request)
-        reasons = partition_guard(rows, request["partition_assignment"])
+        grid = {"z_bin_edges": [0, 6], "mag_bin_edges": [0, 40]}
+        model = fit_joint_model(request, grid, constants_all)
+        reasons = model["guard_reasons"]
         expected = request["expect"]
         ok = (not reasons) if expected == "accepted" else bool(reasons)
         if expected == "rejected" and request.get("intended_reason") and not any(
@@ -2178,7 +2223,9 @@ def run_validation(contract, fixtures, identity, paths):
         else:
             model = joint_models[(check["fit"], check["timescale"])]
             level = check["level"]
-            if level == "global":
+            if model["state"] != "ok":
+                outcome = model
+            elif level == "global":
                 outcome = model["global"]
             elif level == "cell":
                 outcome = model["cells"][check["cell"]]
