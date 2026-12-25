@@ -18,11 +18,11 @@ related_documents:
 
 # Repository Test Suites
 
-## T_A v2 design contract (P2R-06)
+## T_A v2 design contract
 
-`test_ta_v2_design_contract.py` proves the gate 6.3 contract for the proposed
-T_A v2 design. Everything is synthetic; nothing connects to a database,
-imports an installer, or generates catalog features.
+`test_ta_v2_design_contract.py` verifies the proposed T_A v2 design on
+synthetic records, including P2R-06b's floor, finite-domain, explicit-assignment,
+separate-fit and replay controls.
 
 - the validator exits 0 on the complete proposed contract with all synthetic
   fixture cases within tolerance, and records stable FX- case IDs with
@@ -41,8 +41,11 @@ imports an installer, or generates catalog features.
   `upper_limit_supported` unreachable on this catalog.
 
 ```bash
-pytest tests/test_ta_v2_design_contract.py -v
-python src/inspection/validate_ta_v2_design.py
+replay_dir=$(mktemp -d staging/ta-v2-replay.XXXXXX)
+PYTHONDONTWRITEBYTECODE=1 /opt/agents/venv/bin/python -m pytest \
+  tests/test_ta_v2_design_contract.py -q -p no:cacheprovider --basetemp "$replay_dir/pytest"
+PYTHONDONTWRITEBYTECODE=1 /opt/agents/venv/bin/python \
+  src/inspection/validate_ta_v2_design.py --results "$replay_dir/validation-results.json"
 ```
 
 ## Load dictionary

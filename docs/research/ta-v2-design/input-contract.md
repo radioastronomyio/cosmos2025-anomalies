@@ -145,7 +145,17 @@ conventions do).
 - **No CIGALE sSFR column exists in v1.1.** The dictionary contains zero
   `ssfr` rows for `cigale` (the v1-era extraction-time `ssfr_cigale` is not
   a v1.1 field). Any sSFR quantity is derived under a declared algebraic
-  coupling to the mass and SFR quantities (gate 6.2).
+  coupling to the mass and SFR quantities (gate 6.2). P2R-06a decision 1
+  (2026-10-16): the sSFR disagreement is a **component-built derived view**
+  `(lephare.sfr_med - lephare.mass_med) - (log10(cigale.sfr_T) - log10(cigale.mass))`,
+  `rankable: false`, whose domain depends on the component fields, never on
+  native `lephare.ssfr_med`. The native field survives only as the
+  context-only LePhare non-additivity
+  `lephare.ssfr_med - (lephare.sfr_med - lephare.mass_med)` (A1.4), a
+  difference between LePhare summary estimators that establishes no
+  posterior bimodality, degenerate fit, or physical cause; a deterministic
+  unimodal counterexample (fixture MATH-1, independent Exp(1) components)
+  produces a nonzero median non-additivity of about -0.29205.
 
 ### 5.2 Fit-quality and classification context
 
@@ -199,7 +209,7 @@ nested: membership in one implies nothing about another unless stated.
 
 | Population | Proposed predicate | Explicit notes |
 |---|---|---|
-| `POP-MASS` (mass comparison) | `lephare.type = 0` **and** `mass_med` state = `point_valid` **and** CIGALE mass state = `point_valid` (linear `mass` present, finite, > 0, error present and ≥ 0) | Requires **no** SFR state. Type 0 is an explicit, recognized LePhare-classification selection; sources of other types are audit-only. |
+| `POP-MASS` (mass comparison) | `lephare.type = 0` **and** `mass_med` state = `point_valid` **and** CIGALE mass state = `point_valid` (linear `mass` present, finite, > 0, error present and ≥ 0, with finite error) | Requires **no** SFR state. Type 0 is an explicit, recognized LePhare-classification selection; sources of other types are audit-only. |
 | `POP-SFR-INST` | `POP-MASS` inputs not required; `lephare.type = 0` and `sfr_med` = `point_valid` and `sfr_inst` path state = `point_comparable` | Per-timescale; independent of mass membership. |
 | `POP-SFR-100` | same with the `sfr_100myr` path state = `point_comparable` | Per-timescale; a source may sit in exactly one, both, or neither SFR population. |
 | `POP-SPECZ-PRIMARY` | `specz_p2r05_sources.eligibility_primary_galaxy IS TRUE` under run `1e604a81...` | Diagnostic interface only (Q02 mask). Never a denominator of non-spectroscopic mass modelling; conditional claims only. |
