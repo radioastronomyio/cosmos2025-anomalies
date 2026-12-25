@@ -2222,8 +2222,8 @@ def run_validation(contract, fixtures, identity, paths):
             {"catalog_id": catalog_id, "residual": residual, "base_scale": scale}
             for catalog_id, (residual, scale) in enumerate(zip(check["residuals"], check["scales"], strict=True))
         ]
-        assignments = synthetic_development_assignments(rows) if check.get("synthetic_development") else check.get("partition_assignment")
-        outcome = fit_systematic_floor(rows, assignments, constants)
+        request = synthetic_fit_request(check, lambda _: rows)
+        outcome = fit_systematic_floor(rows, request.get("partition_assignment"), constants)
         expected = check["expect"]
         ok = (
             outcome["state"] == expected.get("state")

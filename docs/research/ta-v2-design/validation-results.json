@@ -1,23 +1,23 @@
 {
-  "generated_at": "2026-12-24T09:30:34.751125+00:00",
+  "generated_at": "2026-12-25T03:31:39.502962+00:00",
   "execution": {
     "interpreter": "/opt/agents/venv/bin/python",
     "argv": [
-      "/opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py",
+      "/opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/src/inspection/validate_ta_v2_design.py",
       "--contract",
-      "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/feature-contract.yaml",
+      "/opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/feature-contract.yaml",
       "--fixtures",
-      "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/fixtures.json",
+      "/opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/fixtures.json",
       "--identity",
-      "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/input-identity.json"
+      "/opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/input-identity.json"
     ],
-    "output_path": "/opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/validation-results.json",
-    "repository_root": "/opt/agents/repos/cosmos2025-anomalies",
+    "output_path": "/opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/validation-results.json",
+    "repository_root": "/opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo",
     "script_repo_relative": "src/inspection/validate_ta_v2_design.py",
     "script_resolved_from": "repository root (REPO_ROOT derived from this file); identities never depend on the working directory",
-    "command_shell_safe": "/opt/agents/venv/bin/python /opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py --contract /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/feature-contract.yaml --fixtures /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/fixtures.json --identity /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/input-identity.json --results /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/validation-results.json"
+    "command_shell_safe": "/opt/agents/venv/bin/python /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/src/inspection/validate_ta_v2_design.py --contract /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/feature-contract.yaml --fixtures /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/fixtures.json --identity /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/input-identity.json --results /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/validation-results.json"
   },
-  "command": "/opt/agents/venv/bin/python /opt/agents/repos/cosmos2025-anomalies/src/inspection/validate_ta_v2_design.py --contract /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/feature-contract.yaml --fixtures /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/fixtures.json --identity /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/input-identity.json --results /opt/agents/repos/cosmos2025-anomalies/docs/research/ta-v2-design/validation-results.json",
+  "command": "/opt/agents/venv/bin/python /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/src/inspection/validate_ta_v2_design.py --contract /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/feature-contract.yaml --fixtures /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/fixtures.json --identity /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/input-identity.json --results /opt/agents/scratch/work/cc-2026-12-24-astronomy-claude-cosmos-pr7-repair/repo/docs/research/ta-v2-design/validation-results.json",
   "mode": "full",
   "validator": "src/inspection/validate_ta_v2_design.py",
   "contract_sha256": "5bf09057303ce7c5830335a76cdfdd13799b99b3cd71eab8e0b75c8bc4399a58",

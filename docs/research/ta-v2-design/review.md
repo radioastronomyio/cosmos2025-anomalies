@@ -3,8 +3,8 @@
 title: "T_A v2 Design Review"
 description: "Review surface for the proposed T_A v2 design contract: P2R-06 deliverable as repaired by P2R-06a (nine PR #6 findings, five design decisions), with the closed approval questions TA2-Q01 through TA2-Q08 for Don"
 author: "VintageDon (https://github.com/vintagedon/)"
-date: "2026-10-16"
-version: "2.0"
+date: "2026-12-24"
+version: "2.1"
 status: "Active - proposed, pending approval"
 tags:
   - type: review
@@ -35,7 +35,7 @@ this review surface.
 | Field | Value |
 |---|---|
 | Proposal | `ta-v2-feature-contract` v0.3.0-proposed (`docs/research/ta-v2-design/feature-contract.yaml`) |
-| Validation | P2R-06a A1.9 regenerated run: 71/71 synthetic cases, 5/5 fit requests, 3/3 joint fit requests, 3/3 sigma_sys solve checks, 1/1 mathematical counterexamples, 1/1 binning demonstrations, 5/5 joint kernel checks, 5/5 joint estimator checks, 34/34 mutation controls caught, exit 0 (`validation-results.json`) |
+| Validation | 2026-12-24 regenerated run after the P2R-06b delivery review: 72/72 synthetic cases, 5/5 fit requests, 3/3 joint fit requests, 8/8 sigma_sys solve checks, 1/1 mathematical counterexamples, 1/1 binning demonstrations, 5/5 joint kernel checks, 5/5 joint estimator checks, 34/34 mutation controls caught, exit 0 (`validation-results.json`) |
 | Authority | P2R-06 v1.0 (Action Registry `rec4acLZWCuN1tJk9`, 2026-10-05); parent PR #6 merged 2026-10-16 at `156cb9eee863a9fabd14e9f828991042fbe59d4b` under Don's separate closeout instruction; amendment P2R-06a v1.2 (Action Registry `recdrZoPWx6IaizkN`, 2026-10-16 17:44 EDT; GPT-6 pre-run review incorporated in v1.1) |
 | Repaired baseline | All nine PR #6 review findings (R1-R9, Greptile review 5417842122 and Codex review 5417892132 on head `d4bc1a2`) demonstrated on the old behaviour and repaired; per-finding evidence in the P2R-06a worklog |
 | Bound decisions | S5-Q01..Q05 as recorded 2026-10-05 (input-contract section 2); Don's five 2026-10-16 design decisions bound as `proposed_not_adopted` material |
@@ -282,7 +282,9 @@ material.** Evidence: FX-R9a/b/i with independent oracles (0.891740157358414
 on the 0.05 side versus the old symmetric 0.49567888926745); FX-R9c
 (residual-driven side under an opposite-sign raw delta); the degenerate
 and zero-residual rules; the declared sigma_sys solve policy with
-SOLVE-1..3; M16-M18 caught. *Recommendation:* approve the directional
+SOLVE-1..3 for the resolved, no-solution and zero-spread floors, and
+SOLVE-4..8 for ambiguous (SOLVE-4..7) and unresolved (SOLVE-8) floors,
+which carry NULL; M16-M18 caught. *Recommendation:* approve the directional
 scale convention and the solve policy status. *Limitation:* the
 sigma_sys determination remains under TA2-Q02 and no real-data floor is
 fitted here; CQ6's zero counts do not establish absence of missing or

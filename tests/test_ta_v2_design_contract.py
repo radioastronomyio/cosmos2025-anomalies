@@ -907,6 +907,60 @@ def test_fit_boundaries_guard_before_estimation(finite_case, monkeypatch, fitter
         assert not {"cells", "z_only", "global", "global_constant", "cell_values"} & model.keys()
 
 
+def explicit_floor_assignment_fixtures(problem):
+    """Give SOLVE-1 an explicit map while it keeps its synthetic_development flag."""
+    fixtures = json.loads(FIXTURES.read_text())
+    check = next(c for c in fixtures["sigma_sys_solve_checks"] if c["id"] == "SOLVE-1")
+    assert check["synthetic_development"] is True and "partition_assignment" not in check
+    assignments = [{"catalog_id": cid, "split": "development"} for cid in range(len(check["residuals"]))]
+    if problem == "empty_map":
+        assignments.clear()
+    elif problem != "development":
+        assignments[0]["split"] = problem
+    check["partition_assignment"] = assignments
+    return fixtures
+
+
+@pytest.mark.parametrize(
+    ("problem", "diagnostic"),
+    [("holdout", "validation or holdout catalog_id 0"),
+     ("validation", "validation or holdout catalog_id 0"),
+     ("unknown", "unknown partition label unknown for catalog_id 0"),
+     ("empty_map", "unassigned_partition catalog_id 0"),
+     ("development", None)],
+)
+def test_run_validation_keeps_explicit_floor_assignments(tmp_path, problem, diagnostic):
+    """A supplied floor map is never replaced by generated development rows (A2.4)."""
+    import yaml
+    from src.inspection import validate_ta_v2_design as v
+
+    fixtures = explicit_floor_assignment_fixtures(problem)
+    selected = tmp_path / "fixtures.json"
+    selected.write_text(json.dumps(fixtures))
+    failures, _, _, solve_results, *_ = v.run_validation(
+        yaml.safe_load(CONTRACT.read_text()), fixtures, json.loads(IDENTITY.read_text()),
+        (CONTRACT, selected, IDENTITY),
+    )
+    by_id = {result["id"]: result for result in solve_results}
+    observed = by_id.pop("SOLVE-1")
+    assert len(by_id) == 7 and all(result["pass"] for result in by_id.values())
+
+    proc = run_validator("--fixtures", str(selected), "--mutation", "NONE", tmp_path=tmp_path)
+    recorded = json.loads((tmp_path / "results.json").read_text())
+    if diagnostic is None:
+        assert observed["pass"] and not failures
+        assert proc.returncode == recorded["exit_code"] == 0, proc.stdout + proc.stderr
+        return
+    assert failures == ["sigma_sys_solve:SOLVE-1"]
+    assert not observed["pass"]
+    assert observed["observed"]["state"] == "invalid"
+    assert observed["observed"]["reason"] == "partition_guard_failed"
+    assert observed["observed"]["value"] is None
+    assert any(diagnostic in reason for reason in observed["observed"]["guard_reasons"])
+    assert proc.returncode == recorded["exit_code"] == 1, proc.stdout + proc.stderr
+    assert recorded["failures"] == ["sigma_sys_solve:SOLVE-1"]
+
+
 @pytest.mark.parametrize("clamp", [False, True])
 @pytest.mark.parametrize("scale", [(10, 10), (.3, 7)])
 def test_covariance_residual_units_and_score_are_affine_equivariant(clamp, scale):
