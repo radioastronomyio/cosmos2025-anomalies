@@ -9,6 +9,7 @@ Link         : https://github.com/radioastronomyio/cosmos2025-anomalies
 """
 
 import os
+from src.features.ta_v2.admission.session import verify_session
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -315,3 +316,163 @@ def test_config_cannot_alias_an_admin_name(config):
     config["database"]["runtime_v11"]["host_env"] = "PGSQL01_ADMIN_HOST"
     with pytest.raises(Refusal, match="analyst_names"):
         build_analyst_environment(HANDOFF, MINIMAL, config)
+
+
+# Reviewed SQL snapshot, independent of the implementation at test time.
+FROZEN_STATEMENTS = (
+    "SELECT current_database(), current_user, session_user",
+    "SHOW default_transaction_read_only",
+    "SHOW transaction_read_only",
+    "SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = current_user OR pg_has_role(current_user, oid, 'MEMBER') ORDER BY rolname",
+    "SELECT n.nspname, has_schema_privilege(current_user, n.oid, 'CREATE') FROM pg_catalog.pg_namespace AS n WHERE n.nspname IN ('analysis', 'catalog', 'source') ORDER BY 1",
+    "SELECT n.nspname || '.' || c.relname, has_table_privilege(current_user, c.oid, 'SELECT'), has_table_privilege(current_user, c.oid, 'INSERT'), has_table_privilege(current_user, c.oid, 'UPDATE'), has_table_privilege(current_user, c.oid, 'DELETE'), has_table_privilege(current_user, c.oid, 'TRUNCATE'), has_table_privilege(current_user, c.oid, 'REFERENCES'), has_table_privilege(current_user, c.oid, 'TRIGGER') FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname || '.' || c.relname IN ('analysis.specz_p2r05_runs', 'analysis.specz_p2r05_splits', 'analysis.specz_p2r05_sources', 'analysis.specz_p2r05_measurements', 'source.photometry_primary', 'source.lephare', 'source.cigale') ORDER BY 1",
+)
+
+ROLE = "cosmos2025_v11_ro"
+DATABASE = "cosmos2025_v11"
+SCHEMAS = ("analysis", "catalog", "source")
+RELATIONS = (
+    "analysis.specz_p2r05_measurements",
+    "analysis.specz_p2r05_runs",
+    "analysis.specz_p2r05_sources",
+    "analysis.specz_p2r05_splits",
+    "source.cigale",
+    "source.lephare",
+    "source.photometry_primary",
+)
+WRITES = ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
+
+
+class Script:
+    """Return the ordered fixture rows and retain every attempted statement."""
+
+    def __init__(self):
+        self.statements = []
+        self.closed = False
+        self.answers = [
+            [(DATABASE, ROLE, ROLE)],
+            [("on",)],
+            [("on",)],
+            [(name, False, False, False, False, False) for name in (ROLE, "other")],
+            [(schema, False) for schema in SCHEMAS],
+            [
+                (rel, True, False, False, False, False, False, False)
+                for rel in RELATIONS
+            ],
+        ]
+
+    def cursor(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def close(self):
+        self.closed = True
+
+    def execute(self, sql):
+        self.statements.append(sql)
+
+    def fetchall(self):
+        answer = self.answers[len(self.statements) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def test_scripted_session(config):
+    conn = Script()
+    verify_session(conn, config)
+    assert tuple(conn.statements) == FROZEN_STATEMENTS
+    for sql in conn.statements:
+        assert sql.lstrip().split()[0].upper() in ("SHOW", "SELECT")
+        assert ";" not in sql
+    assert all(relation in conn.statements[-1] for relation in RELATIONS)
+    assert all(write in conn.statements[-1] for write in WRITES)
+    assert all(schema in conn.statements[-2] for schema in SCHEMAS)
+    assert "pg_has_role" in conn.statements[3] and "MEMBER" in conn.statements[3]
+
+
+@pytest.mark.parametrize("index", range(6))
+def test_missing_row_or_query_failure(config, index):
+    for bad in ([], [(None,)], RuntimeError("sensitive diagnostic")):
+        conn = Script()
+        conn.answers[index] = bad
+        with pytest.raises(Refusal) as err:
+            verify_session(conn, config)
+        assert "sensitive diagnostic" not in str(err.value)
+
+
+@pytest.mark.parametrize("index", [4, 5])
+def test_exact_relation_coverage(config, index):
+    conn = Script()
+    conn.answers[index][-1] = conn.answers[index][0]
+    with pytest.raises(Refusal):
+        verify_session(conn, config)
+
+
+@pytest.mark.parametrize("column", range(2, 8))
+def test_any_relation_write_privilege_refuses(config, column):
+    for i in range(len(RELATIONS)):
+        conn = Script()
+        row = list(conn.answers[5][i])
+        row[column] = True
+        conn.answers[5][i] = tuple(row)
+        with pytest.raises(Refusal):
+            verify_session(conn, config)
+
+
+@pytest.mark.parametrize("which", [0, 1])
+@pytest.mark.parametrize("column", range(1, 6))
+def test_own_and_inherited_role_flags(config, which, column):
+    conn = Script()
+    row = list(conn.answers[3][which])
+    row[column] = True
+    conn.answers[3][which] = tuple(row)
+    with pytest.raises(Refusal):
+        verify_session(conn, config)
+
+
+@pytest.mark.parametrize(
+    "case, code",
+    [
+        ("masked", "read_only_masked"),
+        ("off", "read_only_off"),
+        ("different", "user_mismatch"),
+        ("db", "database_mismatch"),
+        ("super", "role_privilege"),
+        ("member", "member_privilege"),
+        ("create", "schema_create"),
+        ("insert", "table_write"),
+        ("error", "query_error"),
+        ("select", "table_select"),
+    ],
+)
+def test_refusal_reasons(config, case, code):
+    conn = Script()
+    rows = conn.answers
+    if case in ("masked", "off"):
+        rows[1] = [("off",)]
+        rows[2] = [("on" if case == "masked" else "off",)]
+    if case == "different":
+        rows[0] = [(DATABASE, ROLE, "stranger")]
+    if case == "db":
+        rows[0] = [("wrong", ROLE, ROLE)]
+    if case == "super":
+        rows[3][0] = (ROLE, True, False, False, False, False)
+    if case == "member":
+        rows[3][1] = ("other", False, False, True, False, False)
+    if case == "create":
+        rows[4][0] = ("analysis", True)
+    if case == "insert":
+        rows[5][1] = (RELATIONS[1], True, True, False, False, False, False, False)
+    if case == "error":
+        rows[3] = RuntimeError("masked details")
+    if case == "select":
+        rows[5][0] = (RELATIONS[0], False, False, False, False, False, False, False)
+    with pytest.raises(Refusal) as err:
+        verify_session(conn, config)
+    assert err.value.code == code
