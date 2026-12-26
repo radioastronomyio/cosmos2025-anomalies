@@ -3,8 +3,8 @@
 title: "Agent Instructions"
 description: "Repository identity, constraints, conventions, and the work-spec execution contract for cosmos2025-anomalies"
 author: "VintageDon (https://github.com/vintagedon/)"
-date: "2026-10-05"
-version: "2.1"
+date: "2026-12-26"
+version: "2.2"
 status: "Active"
 tags:
   - type: policy
@@ -24,9 +24,10 @@ Systematic anomaly detection on the COSMOS-Web DR1 photometric catalog
 (Shuntov et al. 2025): catalog-level feature analysis across 37-band
 photometry and two independent SED-fitting codes (LePhare, CIGALE), without
 proprietary data or image-level analysis. The verified v1.1 ETL v2 mirror is
-the release-driven data boundary. The v1 catalog remains a read-only baseline;
-MetaMCP cutover and T_A v2 remain pending operator approval. Direct analyst
-access from ML01 is verified and connection-time read-only enforced. The
+the release-driven data boundary. The v1 catalog remains a read-only baseline.
+ML01 reached pgsql03 over TCP on 2026-12-26. The next approved live run must
+verify the analyst role and read-only settings before reading the mirror.
+P2R-07 preparation grants no science access. The
 P2R-04 spec-z linkage surface (docs/research/specz-linkage-evidence.md) is
 disposed by the operator-approved P2R-05 policy
 (docs/research/specz-science-dispositions.md): the catalog's
@@ -55,17 +56,24 @@ Agents working on this repository should load context in this order:
 
 ## Architectural Constraints
 
-- Raw data is immutable. Never modify anything under `/mnt/nvme01/`; the SHA-256 manifest is the provenance anchor for everything downstream.
-- The psql01 `cosmos2025.catalog` v1 schema is a read-only baseline. A needed
-  write is a finding, not an action. Runtime mirror reads target
-  `cosmos2025_v11.source` through the database-specific analyst contract after
-  operator cutover.
+- Raw data is immutable. Protect `data_root`, `p2r07.raw_manifest_root` and
+  the tracked SHA-256 manifest. The raw catalog, manifest and P2R-07 work
+  directories are siblings on ML01's Samsung enterprise NVMe.
+- Under `/mnt/nvme01/`, P2R-07 may write only to the configured staging,
+  snapshot and temporary directories inside `/mnt/nvme01/cosmos-p2r07/`
+  under a specific order. Preserve existing receipts and sealed snapshots.
+  Reject links, path escapes, an unexpected device or a missing mount. Stop
+  instead of falling back to the boot disk or ORICO. See [placement](configs/README.md#ml01-placement).
+- The `cosmos2025.catalog` v1 baseline stays read-only. Runtime mirror reads
+  target `cosmos2025_v11.source` on pgsql03 through the analyst contract.
 - Config-driven paths only: source code reads paths and DB environment variable names from `configs/data_paths.yaml`; no hardcoded data paths or connection strings.
 - Administrator credentials arrive only through `doppler run --project ml01
-  --config dev -- <cmd>` and are bootstrap/verification-only. Runtime v1.1
-  consumers use the fixed `PGSQL01_COSMOS2025_V11_*` handoff names. Never
-  hardcode, log, or commit secrets; direct analyst HBA access from ML01 remains
-  a pending operator infrastructure action.
+  --config dev -- <cmd>` for authorized bootstrap or verification. Keep them
+  outside analyst jobs. Never hardcode, log or commit secrets.
+- Preserve the five `database.runtime_v11` variable names, including the
+  historical `PGSQL01_` prefix. Use a clean environment and the local COSMOS
+  handoff. Match the effective destination to `p2r07.expected_host` and
+  `expected_port` before connecting. See [analyst checks](configs/README.md#analyst-access).
 - Only FITS masks and NaN become SQL NULL in the source mirror. Every finite sentinel
   remains a source value; future cleaning belongs in `analysis`.
 - Science logic changes (tension formulas, SFR censoring handling, `chi2_ratio`) require an approved spec; executors record defects, they do not fix them in passing.

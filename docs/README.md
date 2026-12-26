@@ -3,8 +3,8 @@
 title: "Documentation"
 description: "Project documentation, reference materials, and research artifacts"
 author: "VintageDon"
-date: "2026-03-01"
-version: "1.1"
+date: "2026-12-26"
+version: "1.2"
 status: "Active"
 tags:
   - type: directory-readme
@@ -49,7 +49,7 @@ docs/
 | [project-state.md](project-state.md) | Current phase, live table inventory, data holdings, compute environment |
 | [phase2-tension-diagnostic-report.md](phase2-tension-diagnostic-report.md) | 2026-05-02 tension pull distributions (generator output) |
 | [verification-report.md](verification-report.md) | v1 ETL verification record (generator output) |
-| [data-science-infrastructure.md](data-science-infrastructure.md) | Cluster infrastructure reference — psql01, gpu01, network layout |
+| [data-science-infrastructure.md](data-science-infrastructure.md) | ML01 storage and pgsql03 analyst access, with historical cluster notes |
 
 ---
 

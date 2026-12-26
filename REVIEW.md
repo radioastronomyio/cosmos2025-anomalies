@@ -1,6 +1,7 @@
 <!--
 ---
 title: "REVIEW.md"
+date: "2026-12-26"
 tags:
   - type: review
   - domain: repository-audit
@@ -24,7 +25,7 @@ Repository review policy for `cosmos2025-anomalies`. This project mirrors the CO
 
 ## Severity calibration
 
-- **Critical:** loss of source fidelity; null-by-inference; composed semantics; writes to the v1 database or to `/mnt/nvme01` holdings; unreviewed manifest, dictionary, or provenance changes; hand-edited generated artifacts; credentials in code, config, logs, or committed files; a cross-code comparison missing the log/linear conversion.
+- **Critical:** loss of source fidelity; null-by-inference; composed semantics; writes to v1, the raw catalog or its manifest, or P2R-07 writes outside its ordered Samsung directories; unreviewed manifest, dictionary, or provenance changes; hand-edited generated artifacts; credentials in code, config, logs, or committed files; a cross-code comparison missing the log/linear conversion.
 - **Warning:** missing or weakened test coverage on a changed code path; a new column or table without dictionary provenance; recovery or error-handling logic that discards validated work; unbounded retry loops; a cross-catalog join with unstated direction; queries without a bound on a 784k-row or larger table; documentation that contradicts `docs/project-state.md`.
 - **Do not flag:** formatting already enforced by Ruff or the formatter; pre-existing Ruff findings in unchanged Phase 1 and inspection files; the retained finite sentinel values themselves, which are deliberate; frontmatter style in worklogs, which follows the central lifecycle template rather than the repo checker.
 
@@ -42,7 +43,8 @@ This repository produces exhaustive generated evidence: conformance case modules
 
 ## Security and operational concerns
 
-- Cluster-admin credentials are bootstrap-only. Runtime access uses the `PGSQL01_COSMOS2025_V11_*` variables and the read-only `cosmos2025_v11_ro` role.
+- Check [the ML01 mapping](configs/README.md#ml01-placement) against the actual Samsung mount. Reject links, paths outside the three ordered directories, overwritten receipts and fallback to ETL or P2R-05 staging.
+- Require the pgsql03 endpoint and `cosmos2025_v11_ro` analyst role. The `PGSQL01_` prefix is historical. Reject inherited overrides, admin fallback and any claim that a TCP check proves permissions. Check both default and actual transaction read-only state on an unmodified connection before any science read.
 - The credential handoff at `internal-files/cosmos2025-v11.env` is gitignored and mode 0600. Flag anything that would commit it, print its contents, or copy values into tracked config.
 - Never flag or reproduce a secret value in review output itself.
 
