@@ -7,10 +7,8 @@ date: "2026-09-22"
 version: "1.1"
 status: "Active"
 tags:
-  - type: research
-  - domain: astronomy
-  - domain: spectroscopy
-  - domain: data-engineering
+  - type: reference
+  - domain: [astronomy, spectroscopy, data-engineering]
 related_documents:
   - "[P2R-05 README](README.md)"
   - "[Frozen Tile Map](tile-map.md)"

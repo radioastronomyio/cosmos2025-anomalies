@@ -7,10 +7,8 @@ date: "2026-09-22"
 version: "1.2"
 status: "Active - Adopted with Conditions"
 tags:
-  - type: research
-  - domain: astronomy
-  - domain: spectroscopy
-  - domain: data-engineering
+  - type: review
+  - domain: [astronomy, spectroscopy, data-engineering]
 related_documents:
   - "[Spec-z Science Dispositions](../specz-science-dispositions.md)"
   - "[Spec-z Linkage Evidence](../specz-linkage-evidence.md)"
