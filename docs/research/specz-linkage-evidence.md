@@ -7,10 +7,8 @@ date: "2026-08-31"
 version: "1.0"
 status: "Disposed - P2R-05 approval record supersedes; historical figures preserved"
 tags:
-  - type: research
-  - domain: astronomy
-  - domain: cosmos-web
-  - domain: data-engineering
+  - type: report
+  - domain: [astronomy, cosmos-web, data-engineering]
 related_documents:
   - "[Spec P2R-04](../../spec/2026-08/2026-08-31-cosmos2025-spec-p2r-04-specz-linkage-correction.md)"
   - "[ETL v2 Verification](etl-v2-verification.md)"

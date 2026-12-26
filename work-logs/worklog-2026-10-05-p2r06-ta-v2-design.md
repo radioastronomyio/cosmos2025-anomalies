@@ -8,28 +8,28 @@ status: "completed"
 tags:
   - type: worklog
   - domain: [astronomy, feature-engineering, sed-fitting, spectroscopy]
-  agent: "kilo"
-  runtime: "Kilo CLI"
-  runtime_version: "unreported"
-  model: "kilo/zai-coding/glm-5.3"
-  hostname: "ML01"
-  spec_ref: "/opt/agents/repos/spec/2026-10-05-cosmos2025-spec-p2r-06-ta-v2-design.md"
-  repo: "cosmos2025-anomalies"
-  category: "astronomy"
-  duration_seconds:
-  token_usage_source: "unavailable"
-  tokens_total:
-  tokens_input:
-  tokens_cached:
-  tokens_output:
-  tokens_reasoning:
-  cost_basis:
-  cost_usd:
-  priced_date:
-  related_documents:
-    - "../AGENTS.md"
-    - "../docs/research/ta-v2-design/README.md"
-    - "../docs/research/specz-science-p2r05/review.md"
+agent: "kilo"
+runtime: "Kilo CLI"
+runtime_version: "unreported"
+model: "kilo/zai-coding/glm-5.3"
+hostname: "ML01"
+spec_ref: "/opt/agents/repos/spec/2026-10-05-cosmos2025-spec-p2r-06-ta-v2-design.md"
+repo: "cosmos2025-anomalies"
+category: "astronomy"
+duration_seconds:
+token_usage_source: "unavailable"
+tokens_total:
+tokens_input:
+tokens_cached:
+tokens_output:
+tokens_reasoning:
+cost_basis:
+cost_usd:
+priced_date:
+related_documents:
+  - "../AGENTS.md"
+  - "../docs/research/ta-v2-design/README.md"
+  - "../docs/research/specz-science-p2r05/review.md"
 ---
 
 # P2R-06: T_A v2 scientific design contract

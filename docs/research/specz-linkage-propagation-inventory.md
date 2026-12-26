@@ -7,10 +7,8 @@ date: "2026-09-02"
 version: "1.0"
 status: "Active"
 tags:
-  - type: research
-  - domain: astronomy
-  - domain: cosmos-web
-  - domain: data-engineering
+  - type: reference
+  - domain: [astronomy, cosmos-web, data-engineering]
 related_documents:
   - "[Spec-z Linkage Evidence](specz-linkage-evidence.md)"
   - "[Schema v1.1](../reference/schema-v11.md)"

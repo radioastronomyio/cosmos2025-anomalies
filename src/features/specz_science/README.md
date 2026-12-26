@@ -1,3 +1,11 @@
+<!--
+---
+title: "specz_science \u2014 Spectroscopic Association and Eligibility Product (P2R-05)"
+tags:
+  - type: directory-readme
+  - domain: source-code
+---
+-->
 # specz_science — Spectroscopic Association and Eligibility Product (P2R-05)
 
 Builders, policy validation, verification, and installation interfaces for

@@ -7,11 +7,9 @@ date: "2026-09-22"
 version: "1.1"
 status: "Active - P2R-05 product adopted with conditions"
 tags:
-  - type: decision-record
-  - domain: astronomy
-  - domain: spectroscopy
-  - tech: python
-  - tech: postgresql
+  - type: policy
+  - domain: [astronomy, spectroscopy]
+  - tech: [python, postgresql]
 related_documents:
   - "[Spec P2R-05 v1.0](/opt/agents/repos/spec/2026-09-21-cosmos2025-spec-p2r-05-specz-science-surface.md)"
   - "[Spec-z Linkage Evidence](specz-linkage-evidence.md)"

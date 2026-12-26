@@ -7,10 +7,8 @@ date: "2026-09-22"
 version: "1.0"
 status: "Active"
 tags:
-  - type: research
-  - domain: astronomy
-  - domain: spectroscopy
-  - domain: data-engineering
+  - type: report
+  - domain: [astronomy, spectroscopy, data-engineering]
 related_documents:
   - "[Spec-z Linkage Evidence](../specz-linkage-evidence.md)"
   - "[P2R-05 README](README.md)"

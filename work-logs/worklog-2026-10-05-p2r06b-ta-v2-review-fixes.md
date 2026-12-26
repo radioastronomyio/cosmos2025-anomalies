@@ -19,7 +19,7 @@ publication:
   status: "see verified PR 7 and central registry"
   ref: "https://github.com/radioastronomyio/cosmos2025-anomalies/pull/7"
 tags:
-  - type: work-log
+  - type: worklog
   - domain: testing
 ---
 -->

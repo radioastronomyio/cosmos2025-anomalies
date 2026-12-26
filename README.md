@@ -231,3 +231,7 @@ We practice open science and open methodology — our version of "showing your w
 ---
 
 Last Updated: August 18, 2026 | ETL v2 Verified; Operator Cutover Pending
+
+## Directory guide
+
+[Assets](assets/README.md) · [Configuration](configs/README.md) · [Data](data/README.md) · [Documentation](docs/README.md) · [Notebooks](notebooks/README.md) · [Shared resources](shared/README.md) · [Specification archive](spec/README.md) · [Source](src/README.md) · [Work logs](work-logs/README.md)

@@ -1,3 +1,11 @@
+<!--
+---
+title: "specz-science-p2r05 \u2014 P2R-05 Evidence and Review Surface"
+tags:
+  - type: directory-readme
+  - domain: spectroscopy
+---
+-->
 # specz-science-p2r05 — P2R-05 Evidence and Review Surface
 
 Durable evidence, derived schema contract, counts summaries, the review
