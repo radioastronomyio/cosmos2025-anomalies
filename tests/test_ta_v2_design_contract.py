@@ -33,6 +33,7 @@ Examples
 # Imports
 # =============================================================================
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -1135,9 +1136,24 @@ def test_dropping_one_selected_input_changes_replay_hash(tmp_path, dropped_input
     assert observed[f"{dropped_input}_sha256"] != saved[f"{dropped_input}_sha256"]
 
 
+def resolve_replay_input(original, old_root, new_root, name, sha256):
+    """Only the candidate in this clone is authoritative for in-tree paths."""
+    for path in (original, old_root, new_root):
+        assert path.is_absolute() and ".." not in path.parts, f"unsafe {name} path: {path}"
+    selected = original
+    if original.is_relative_to(old_root):
+        selected = new_root / original.relative_to(old_root)
+        assert selected.resolve().is_relative_to(new_root.resolve()), f"{name} escapes clone"
+    # Explicit external inputs stay at their original location, still hash-checked.
+    if not selected.is_file():
+        raise AssertionError(f"missing selected {name}: {selected}")
+    if hashlib.sha256(selected.read_bytes()).hexdigest() != sha256:
+        raise AssertionError(f"selected {name} bytes changed: {selected}")
+    return selected
+
+
 def replay_invocation(payload, output):
     """Resolve the recorded argv deterministically and verify selected file bytes."""
-    import hashlib
     import os
     import shlex
 
@@ -1162,17 +1178,9 @@ def replay_invocation(payload, output):
     assert interpreter.is_file() and os.access(interpreter, os.X_OK), f"missing interpreter {interpreter}"
     argv[0] = str(VALIDATOR)
     for index, name in [(2, "contract"), (4, "fixtures"), (6, "identity")]:
-        original = Path(argv[index])
-        assert original.is_absolute() and ".." not in original.parts
-        selected = original
-        if relocated and original.is_relative_to(original_root):
-            selected = REPO_ROOT / original.relative_to(original_root)
-            assert selected.resolve().is_relative_to(REPO_ROOT), f"ambiguous relocation for {name}"
-        assert selected.is_file(), f"missing selected {name}: {selected}"
-        digest = hashlib.sha256(selected.read_bytes()).hexdigest()
-        if selected != original and original.is_file():
-            assert hashlib.sha256(original.read_bytes()).hexdigest() == digest, f"ambiguous relocation for {name}"
-        assert digest == payload[f"{name}_sha256"], f"selected {name} bytes changed"
+        selected = resolve_replay_input(
+            Path(argv[index]), original_root, REPO_ROOT, name, payload[f"{name}_sha256"]
+        )
         argv[index] = str(selected)
     return recorded, [str(interpreter), *argv, "--results", str(output)]
 
@@ -1281,8 +1289,8 @@ def test_evidence_relocation_normalizes_only_verified_paths(results, tmp_path):
     wrong_fixtures = Path(execution["argv"][4])
     wrong_fixtures.parent.mkdir(parents=True)
     wrong_fixtures.write_text("different bytes under the original path")
-    with pytest.raises(AssertionError, match="ambiguous relocation for fixtures"):
-        assert_full_replay_matches(results, relocated)
+    # An old checkout may still exist and differ. Never consult it.
+    assert_full_replay_matches(results, relocated)
     execution["argv"][4] = str(old_root / "missing-fixtures.json")
     render()
     with pytest.raises(AssertionError, match="missing selected fixtures"):
@@ -1340,3 +1348,49 @@ def test_amendment_archive_must_be_present_and_exact(tmp_path, monkeypatch, fini
         specs.append(dict(target, path=extra))
     errors = v.identity_checks(identity, CONTRACT, FIXTURES, IDENTITY, contract=contract)
     assert any(error.startswith(reason) for error in errors), errors
+
+
+def test_replay_ignores_stale_checkout(tmp_path):
+    """A valid clone wins over stale bytes, and stale bytes cannot rescue a bad clone."""
+    name = "fixtures"
+    rel = Path("toy_input.bin")
+    old_root = tmp_path / "checkout_old"
+    new_root = tmp_path / "checkout_new"
+
+    fresh_bytes = b"cosmos2025-toy-fresh-payload"
+    stale_bytes = b"cosmos2025-toy-stale-payload"
+    wrong_bytes = b"cosmos2025-toy-wrong-payload"
+    digest = hashlib.sha256(fresh_bytes).hexdigest()
+
+    original = old_root / rel
+    old_root.mkdir()
+    new_root.mkdir()
+    (old_root / rel).write_bytes(stale_bytes)
+    (new_root / rel).write_bytes(fresh_bytes)
+
+    resolved = resolve_replay_input(original, old_root, new_root, name, digest)
+    assert isinstance(resolved, Path)
+    assert resolved == new_root / rel
+
+    (old_root / rel).write_bytes(fresh_bytes)
+    (new_root / rel).write_bytes(wrong_bytes)
+
+    with pytest.raises(AssertionError, match="selected fixtures bytes changed"):
+        resolve_replay_input(original, old_root, new_root, name, digest)
+
+
+def test_replay_checks_external_inputs_and_rejects_clone_escapes(tmp_path):
+    old, new = tmp_path / "old", tmp_path / "new"
+    new.mkdir()
+    outside = tmp_path / "toy.bin"
+    outside.write_bytes(b"toy")
+    digest = hashlib.sha256(b"toy").hexdigest()
+    assert resolve_replay_input(outside, old, new, "external", digest) == outside
+    (new / "escape").symlink_to(outside)
+    with pytest.raises(AssertionError, match="escapes clone"):
+        resolve_replay_input(old / "escape", old, new, "fixtures", digest)
+    with pytest.raises(AssertionError, match="unsafe"):
+        resolve_replay_input(old / ".." / outside.name, old, new, "fixtures", digest)
+    outside.write_bytes(b"toy-changed")
+    with pytest.raises(AssertionError, match="selected external bytes changed"):
+        resolve_replay_input(outside, old, new, "external", digest)
