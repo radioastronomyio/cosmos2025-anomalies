@@ -1,6 +1,7 @@
 <!--
 ---
 title: "spec/2026-09 \u2014 September 2026 Completed Spec Archive"
+date: "2026-09-22"
 tags:
   - type: directory-readme
   - domain: documentation

@@ -1,6 +1,7 @@
 <!--
 ---
 title: "Worklog — P2R-06b T_A v2 review fixes"
+date: "2026-10-05"
 spec: "spec/2026-10/2026-10-05-cosmos2025-spec-p2r-06b-ta-v2-review-fixes.md"
 run_id: "20261224T090423Z-c2f838"
 status: "completed"

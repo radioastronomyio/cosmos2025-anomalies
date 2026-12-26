@@ -216,3 +216,13 @@ related_documents:
 | [Worklog README Template](worklog-readme-template.md) | Shows tag usage for work log entries |
 | [One-Pager Template](one-pager-template.md) | Shows tag usage for ideation documents |
 | [Project Brief Template](project-brief-template.md) | Shows tag usage for project briefs |
+
+## Hash-bound exceptions
+
+The checker accepts only the specified tag on the named file while its complete
+contents match the digest. A change anywhere in the file invalidates the
+exception. All other vocabulary and header checks still apply.
+
+| Path | SHA-256 | Allowed tag | Authority | Reason |
+|---|---|---|---|---|
+| `docs/research/specz-science-p2r05/review.md` | `50d6158f00f9d92e30ce2679aac59459ab94d484571188bc33d3664f015ce5b1` | `type: research` | `ACT-20261226-f9e765` | Keep the sealed P2R-05 science review byte-identical. |

@@ -1,6 +1,7 @@
 <!--
 ---
 title: "specz-science-p2r05 \u2014 P2R-05 Evidence and Review Surface"
+date: "2026-09-22"
 tags:
   - type: directory-readme
   - domain: spectroscopy

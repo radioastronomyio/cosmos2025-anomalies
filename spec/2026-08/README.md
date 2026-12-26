@@ -1,6 +1,7 @@
 <!--
 ---
 title: "August 2026 specifications"
+date: "2026-12-26"
 tags:
   - type: directory-readme
   - domain: agent-specs
