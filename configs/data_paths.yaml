@@ -123,6 +123,7 @@ specz_science:
 # ML01 P2R-07 placement and endpoint checks. These are admission constraints
 # for a separately ordered job. Never redirect earlier ETL or P2R-05 outputs.
 p2r07:
+  expected_device: null  # Operator supplies the verified device at Order A dispatch.
   work_root: /mnt/nvme01/cosmos-p2r07
   staging_dir: /mnt/nvme01/cosmos-p2r07/staging
   snapshot_dir: /mnt/nvme01/cosmos-p2r07/snapshot
