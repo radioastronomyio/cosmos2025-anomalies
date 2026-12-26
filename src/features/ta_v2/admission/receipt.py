@@ -29,6 +29,7 @@ _KNOWN = (
     "below_minimum",
     "close_failed",
     "connection_failed",
+    "database_create",
     "database_mismatch",
     "dest_missing",
     "device_mismatch",
@@ -59,6 +60,7 @@ _KNOWN = (
     "read_only_off",
     "role_privilege",
     "schema_create",
+    "schema_missing",
     "space_budget",
     "symlink",
     "table_select",
@@ -165,13 +167,16 @@ def _checks(
                     connection = connection_factory(child)
                 except Exception:  # noqa: BLE001 - never expose driver or injected probe diagnostics
                     raise Refusal("connection_failed") from None
+                session_passed = False
                 try:
                     verify_session(connection, config)
+                    session_passed = True
                 finally:
                     try:
                         connection.close()
                     except Exception:  # noqa: BLE001 - never expose driver or injected probe diagnostics
-                        raise Refusal("close_failed") from None
+                        if session_passed:
+                            raise Refusal("close_failed") from None
             statuses.append({"stage": stage, "status": "pass", "reason_code": None})
         except Refusal as refusal:
             statuses.append(

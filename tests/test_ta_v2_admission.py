@@ -9,6 +9,7 @@ Link         : https://github.com/radioastronomyio/cosmos2025-anomalies
 
 import os
 from datetime import UTC
+from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -325,8 +326,9 @@ FROZEN_STATEMENTS = (
     "SHOW default_transaction_read_only",
     "SHOW transaction_read_only",
     "SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = current_user OR pg_has_role(current_user, oid, 'MEMBER') ORDER BY rolname",
-    "SELECT n.nspname, has_schema_privilege(current_user, n.oid, 'CREATE') FROM pg_catalog.pg_namespace AS n WHERE n.nspname IN ('analysis', 'catalog', 'source') ORDER BY 1",
+    "SELECT r.name, n.oid IS NOT NULL, CASE WHEN n.oid IS NOT NULL THEN pg_catalog.has_schema_privilege(current_user, n.oid, 'CREATE') END FROM (VALUES ('analysis'::name), ('catalog'::name), ('source'::name)) AS r(name) LEFT JOIN pg_catalog.pg_namespace AS n ON n.nspname = r.name ORDER BY r.name",
     "SELECT n.nspname || '.' || c.relname, has_table_privilege(current_user, c.oid, 'SELECT'), has_table_privilege(current_user, c.oid, 'INSERT'), has_table_privilege(current_user, c.oid, 'UPDATE'), has_table_privilege(current_user, c.oid, 'DELETE'), has_table_privilege(current_user, c.oid, 'TRUNCATE'), has_table_privilege(current_user, c.oid, 'REFERENCES'), has_table_privilege(current_user, c.oid, 'TRIGGER') FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname || '.' || c.relname IN ('analysis.specz_p2r05_runs', 'analysis.specz_p2r05_splits', 'analysis.specz_p2r05_sources', 'analysis.specz_p2r05_measurements', 'source.photometry_primary', 'source.lephare', 'source.cigale') ORDER BY 1",
+    "SELECT pg_catalog.has_database_privilege(current_user, current_database(), 'CREATE')",
 )
 
 ROLE = "cosmos2025_v11_ro"
@@ -355,11 +357,12 @@ class Script:
             [("on",)],
             [("on",)],
             [(name, False, False, False, False, False) for name in (ROLE, "other")],
-            [(schema, False) for schema in SCHEMAS],
+            [(schema, True, False) for schema in SCHEMAS],
             [
                 (rel, True, False, False, False, False, False, False)
                 for rel in RELATIONS
             ],
+            [(False,)],
         ]
 
     def cursor(self):
@@ -391,13 +394,108 @@ def test_scripted_session(config):
     for sql in conn.statements:
         assert sql.lstrip().split()[0].upper() in ("SHOW", "SELECT")
         assert ";" not in sql
-    assert all(relation in conn.statements[-1] for relation in RELATIONS)
-    assert all(write in conn.statements[-1] for write in WRITES)
-    assert all(schema in conn.statements[-2] for schema in SCHEMAS)
+    assert all(relation in conn.statements[5] for relation in RELATIONS)
+    assert all(write in conn.statements[5] for write in WRITES)
+    assert all(schema in conn.statements[4] for schema in SCHEMAS)
     assert "pg_has_role" in conn.statements[3] and "MEMBER" in conn.statements[3]
 
 
-@pytest.mark.parametrize("index", range(6))
+def test_only_two_namespace_dispositions_pass(config):
+    # Absence must be explicit. A lost row or unknown privilege is not a denial.
+    accepted = []
+    for flags in product((False, True, None), repeat=6):
+        conn = Script()
+        conn.answers[4] = list(zip(SCHEMAS, flags[::2], flags[1::2], strict=True))
+        try:
+            verify_session(conn, config)
+        except Refusal:
+            continue
+        assert tuple(conn.statements) == FROZEN_STATEMENTS
+        accepted.append(flags)
+    assert accepted == [
+        (True, False, False, None, True, False),
+        (True, False, True, False, True, False),
+    ]
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        [],
+        [("catalog", False)],
+        [("catalog", 0, None)],
+        [("catalog", True, 0)],
+        [("unexpected", True, False)],
+        [("catalog", False, None)] * 2,
+    ],
+)
+def test_legacy_schema_still_requires_exact_evidence(config, replacement):
+    conn = Script()
+    conn.answers[4][1:2] = replacement
+    with pytest.raises(Refusal, match="malformed_result"):
+        verify_session(conn, config)
+
+
+@pytest.mark.parametrize("bad", [None, 0, 1, "false", "off", b"f"])
+def test_database_create_needs_exact_false(config, bad):
+    conn = Script()
+    conn.answers[6] = [(bad,)]
+    with pytest.raises(Refusal, match="malformed_result"):
+        verify_session(conn, config)
+
+
+@pytest.mark.parametrize("rows", [[(False,), (False,)], [(False, True)]])
+def test_database_create_needs_one_answer(config, rows):
+    conn = Script()
+    conn.answers[6] = rows
+    with pytest.raises(Refusal, match="malformed_result"):
+        verify_session(conn, config)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "pg_write_server_files",
+        "pg_execute_server_program",
+        "pg_read_all_data",
+        "pg_write_all_data",
+        "pg_read_server_files",
+        "pg_future_predefined",
+    ],
+)
+def test_predefined_membership_without_flags_is_refused(request_args, name):
+    args, _, conn = request_args
+    conn.answers[3].append((name, False, False, False, False, False))
+    status = admit(**args)["statuses"][-1]
+    assert status["status"] == "refused"
+    assert status["reason_code"] == "member_privilege"
+    assert name not in args["receipt_path"].read_text()
+    assert conn.closed
+
+
+@pytest.mark.parametrize(
+    "index, row, reason",
+    [
+        (4, ("source", False, None), "schema_missing"),
+        (4, ("analysis", False, None), "schema_missing"),
+        (4, ("catalog", True, True), "schema_create"),
+        (6, (True,), "database_create"),
+    ],
+)
+def test_receipt_reports_the_first_privilege_failure(request_args, index, row, reason):
+    args, _, conn = request_args
+    if index == 4:
+        conn.answers[index][SCHEMAS.index(row[0])] = row
+    else:
+        conn.answers[index] = [row]
+    status = admit(**args)["statuses"][-1]
+    assert status["status"] == "refused"
+    assert status["reason_code"] == reason
+    assert len(conn.statements) == index + 1
+    assert conn.closed
+
+
+@pytest.mark.parametrize("index", range(len(FROZEN_STATEMENTS)))
 def test_missing_row_or_query_failure(config, index):
     for bad in ([], [(None,)], RuntimeError("sensitive diagnostic")):
         conn = Script()
@@ -467,7 +565,7 @@ def test_refusal_reasons(config, case, code):
     if case == "member":
         rows[3][1] = ("other", False, False, True, False, False)
     if case == "create":
-        rows[4][0] = ("analysis", True)
+        rows[4][0] = ("analysis", True, True)
     if case == "insert":
         rows[5][1] = (RELATIONS[1], True, True, False, False, False, False, False)
     if case == "error":
@@ -503,6 +601,31 @@ def request_args(tmp_path, config, placement):
         calls,
         conn,
     )
+
+
+@pytest.mark.parametrize("fail_close", [1, 2])
+@pytest.mark.parametrize("denied", [True, False])
+def test_cleanup_preserves_first_refusal(request_args, fail_close, denied):
+    args, _, conn = request_args
+    closes = []
+
+    def close():
+        closes.append(True)
+        if len(closes) == fail_close:
+            raise RuntimeError("sensitive close details")
+
+    # The scripted cursor and connection share one fake. Both must close.
+    conn.close = close
+    conn.answers[6] = [(denied,)]
+    status = admit(**args)["statuses"][-1]
+    assert len(closes) == 2 and status["status"] == "refused"
+    expected = (
+        "database_create"
+        if denied
+        else ("query_error" if fail_close == 1 else "close_failed")
+    )
+    assert status["reason_code"] == expected
+    assert "sensitive close details" not in args["receipt_path"].read_text()
 
 
 def test_canonical_receipt(request_args):

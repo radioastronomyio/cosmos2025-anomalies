@@ -4,7 +4,7 @@ title: "Development admission checks"
 description: "The package checks a supplied work tree, analyst settings, destination and session before development work can begin. It contains no live launcher."
 author: "VintageDon (https://github.com/vintagedon/)"
 date: "2026-12-26"
-version: "1.0"
+version: "1.1"
 status: "Active"
 tags:
   - type: directory-readme
@@ -40,7 +40,7 @@ input trees and injected adapters. It runs the following checks in order.
    options or preliminary statements. It must never reuse a connection.
    Both users must be `cosmos2025_v11_ro` on `cosmos2025_v11`. Both
    read-only settings must already be on. The fixed checks below also
-   cover membership, schema privileges and all seven inputs.
+   cover membership, schema and database privileges, and all seven inputs.
 
 The caller supplies a verified major:minor string or `UUID=<filesystem UUID>`
 at dispatch. The [checked-in configuration](../../../../configs/data_paths.yaml)
@@ -52,6 +52,8 @@ responses only.
 
 ## What the receipt means
 
+Cleanup errors refuse an otherwise successful check. An earlier refusal
+retains its reason if closing the cursor or connection also fails.
 Read the `statuses` array before proceeding. All four stages must pass.
 A refusal stops the chain and marks the remaining entries skipped.
 An existing receipt is never overwritten. Treat a missing, partial,
@@ -87,7 +89,9 @@ about transport encryption. A passing receipt grants no data access.
 | `database_mismatch`, `user_mismatch` | Verify the database, session identity and effective identity. |
 | `read_only_masked` | The transaction is read-only but the default is off. Establish the correct connection default before retrying. |
 | `read_only_off` | The required read-only settings are not both on. |
-| `role_privilege`, `member_privilege` | Check the five role flags on the analyst or a role it belongs to. |
+| `role_privilege`, `member_privilege` | Check the five role flags and membership in predefined roles. |
+| `database_create` | The analyst has CREATE on the database. |
+| `schema_missing` | The server reports a required v1.1 schema absent. |
 | `schema_create` | The analyst has CREATE in a protected schema. |
 | `table_select`, `table_write` | A required relation lacks SELECT or grants a checked write privilege. |
 | `query_error`, `missing_result`, `malformed_result` | Verify the cursor and required results. Missing, duplicate, null or incomplete evidence never passes. |
@@ -117,10 +121,18 @@ PGSQL01_COSMOS2025_V11_USER PGSQL01_COSMOS2025_V11_PASSWORD
 
 [Project state](../../../../docs/project-state.md) at `0d66267` supplies the
 relation names. The checker requires SELECT and refuses INSERT, UPDATE,
-DELETE, TRUNCATE, REFERENCES and TRIGGER on each. The schema check covers
-`analysis`, `catalog` and `source`. Membership uses
+DELETE, TRUNCATE, REFERENCES and TRIGGER on each. The [v1.1 inventory](../../../../docs/project-state.md#verified-v11-source-mirror)
+requires `analysis` and `source`. The older database uses `catalog`. The
+left join returns one row for each name. Only `catalog` may be absent,
+and only when the row reports false for presence and NULL for CREATE.
+Missing or duplicate rows fail. Every present schema and the current
+database must report false for CREATE.
+
 [PostgreSQL's MEMBER test](https://www.postgresql.org/docs/19/functions-info.html)
-for direct and indirect membership.
+covers direct and indirect membership. The five role flags alone cannot
+identify [predefined privileges](https://www.postgresql.org/docs/19/predefined-roles.html).
+The checker rejects every `pg_` membership outside the empty allowlist in
+`session.py`. Any exception requires a reviewed code change.
 
 | Input | Project state line |
 |---|---|
@@ -140,8 +152,9 @@ SELECT current_database(), current_user, session_user
 SHOW default_transaction_read_only
 SHOW transaction_read_only
 SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = current_user OR pg_has_role(current_user, oid, 'MEMBER') ORDER BY rolname
-SELECT n.nspname, has_schema_privilege(current_user, n.oid, 'CREATE') FROM pg_catalog.pg_namespace AS n WHERE n.nspname IN ('analysis', 'catalog', 'source') ORDER BY 1
+SELECT r.name, n.oid IS NOT NULL, CASE WHEN n.oid IS NOT NULL THEN pg_catalog.has_schema_privilege(current_user, n.oid, 'CREATE') END FROM (VALUES ('analysis'::name), ('catalog'::name), ('source'::name)) AS r(name) LEFT JOIN pg_catalog.pg_namespace AS n ON n.nspname = r.name ORDER BY r.name
 SELECT n.nspname || '.' || c.relname, has_table_privilege(current_user, c.oid, 'SELECT'), has_table_privilege(current_user, c.oid, 'INSERT'), has_table_privilege(current_user, c.oid, 'UPDATE'), has_table_privilege(current_user, c.oid, 'DELETE'), has_table_privilege(current_user, c.oid, 'TRUNCATE'), has_table_privilege(current_user, c.oid, 'REFERENCES'), has_table_privilege(current_user, c.oid, 'TRIGGER') FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname || '.' || c.relname IN ('analysis.specz_p2r05_runs', 'analysis.specz_p2r05_splits', 'analysis.specz_p2r05_sources', 'analysis.specz_p2r05_measurements', 'source.photometry_primary', 'source.lephare', 'source.cigale') ORDER BY 1
+SELECT pg_catalog.has_database_privilege(current_user, current_database(), 'CREATE')
 ```
 
 ## Reproduce offline
