@@ -1,6 +1,7 @@
 <!--
 ---
 title: "specz_science \u2014 Spectroscopic Association and Eligibility Product (P2R-05)"
+date: "2026-09-22"
 tags:
   - type: directory-readme
   - domain: source-code

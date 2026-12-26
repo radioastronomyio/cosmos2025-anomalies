@@ -18,6 +18,13 @@ related_documents:
 
 # Repository Test Suites
 
+## Offline regression checks
+
+| Test file | What it protects |
+|---|---|
+| `test_final_definition.py` | The last single-line or multiline OVERDENSITY explanation and its unit locator |
+| `test_check_frontmatter.py` | The exact path, bytes and legacy tag of an approved exception, using invented documents |
+
 ## Clean clone and local checks
 
 Run these commands at the repository root in the project test environment.

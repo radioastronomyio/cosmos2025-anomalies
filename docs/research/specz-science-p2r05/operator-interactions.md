@@ -1,6 +1,7 @@
 <!--
 ---
 title: "Operator Interactions (P2R-05 Run)"
+date: "2026-09-22"
 tags:
   - type: reference
   - domain: spectroscopy
