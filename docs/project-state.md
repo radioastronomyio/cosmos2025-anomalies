@@ -3,8 +3,8 @@
 title: "Project State"
 description: "Current phase, database inventory, data holdings, and environment for cosmos2025-anomalies"
 author: "VintageDon (https://github.com/vintagedon/)"
-date: "2026-08-18"
-version: "1.1"
+date: "2026-12-26"
+version: "1.2"
 status: "Active"
 tags:
   - type: reference
@@ -33,10 +33,13 @@ built and verified in `cosmos2025_v11.source`. P2R-04 extended the mirror
 with the measurement-level spec-z compilation (`specz_compilation_all`),
 renamed the galaxy-level table to `specz_compilation_unique`, and produced
 the linkage evidence review surface; its gates 4.1-4.6 are sealed with the
-load seal declared. Direct ML01 analyst HBA coverage was resolved by the
-operator on 2026-09-21; fresh analyst connections are verified with
-connection-time read-only enforcement. MetaMCP cutover and T_A v2 remain
-pending operator approval.
+load seal declared.
+
+The database service moved to **pgsql03** on December 22, 2026. The
+December 26 preparation verified TCP connectivity from ML01 and corrected
+the host in its local COSMOS analyst handoff. No PostgreSQL login or query
+ran in that check. The earlier analyst test and the separate MetaMCP
+connector do not establish current direct access.
 
 The P2R-05 spectroscopic association and eligibility product (operator
 approval 2026-09-22, spec v1.0 with P-01..P-09 frozen) is built, installed,
@@ -48,12 +51,10 @@ S5-Q01 through S5-Q05 conditions. The sealed database rows retain the frozen
 defined or authorized; that mechanical value does not prohibit work approved
 under the recorded conditions.
 
-The proposed T_A v2 scientific design contract (spec P2R-06) is published
-at `research/ta-v2-design/` — inputs bound, feature contract, synthetic
-validation, evaluation protocol, and the review surface TA2-Q01..Q06 —
-pending Don's answers; implementation, fitting, installation, and
-publication await a later named approval. The frozen T_A design inputs in
-this section are unchanged by that proposal.
+The T_A v2 [design](research/ta-v2-design/) and TA2-Q01 through TA2-Q08
+were accepted with conditions on December 26. P2R-07 remains at preparation.
+A separate order is required for any development extraction. Validation
+and holdout stay closed.
 
 The retired `cosmos2025.catalog` v1 objects remain a read-only comparison
 baseline. No DDL or DML runs against either database outside an approved
@@ -67,16 +68,15 @@ Open items the restart addresses, carried from the May/July diagnostic work as f
 
 ---
 
-## 2. Live Database Inventory (psql01)
+## 2. Database inventory
 
 ### Verified v1.1 source mirror
 
-Database `cosmos2025_v11`, schema `source`, host psql01 (10.25.20.8). The
-operator handoff names the read-only role `cosmos2025_v11_ro`; direct ML01
-analyst authentication is verified (operator resolved SCRAM HBA coverage
-2026-09-21) with connection-time read-only enforcement. Verification
-transport uses the approved administrator path with PostgreSQL session
-authorization and renders no credential value.
+The current endpoint is pgsql03 on port 5432. Database `cosmos2025_v11`
+uses the `source` and `analysis` schemas. The sealed inventories below
+describe earlier verified products. Gate 7.1 must check the current
+[analyst contract](../configs/README.md#analyst-access) and installed
+identities before the first authorized study read.
 
 | Table | Rows | Dictionary columns | Boundary |
 |-------|-----:|-------------------:|----------|
@@ -124,12 +124,12 @@ defined or performed.
 | `analysis.specz_p2r05_sources` | 784,016 | One summary per catalog source: preferred entry with tie provenance, conflict flags with witnesses, classification evidence, finalized eligibility (18,402 primary galaxy / 668 separate validation), exclusion reasons |
 | `analysis.specz_p2r05_splits` | 784,016 | Frozen P-06 tile partitions (4 holdout / 4 validation / 12 development tiles; zero unassigned) |
 
-Analyst SELECT on all four tables; no analyst write privilege. Review
+The earlier seal recorded analyst SELECT on all four tables and no analyst write privilege. Review
 surface: [`research/specz-science-p2r05/review.md`](research/specz-science-p2r05/review.md).
 
 ### Read-only v1 baseline
 
-Database `cosmos2025`, schema `catalog`, host psql01 (10.25.20.8). It remains
+Database `cosmos2025`, schema `catalog`, remains
 read-only historical evidence under the named `baseline_v1` configuration.
 
 ### Phase 1 tables (v1 ETL, complete)
@@ -165,6 +165,8 @@ The v1 catalog file set is retired (path retirement recorded in the P2R-01 workl
 | Root | Contents |
 |------|----------|
 | `/mnt/nvme01/cosmos-web-dr1-catalog/` | v1.1 master catalog and per-extension FITS products (photom primary/secondary, LePhare, CIGALE, bulge-disk, galight/ML morphology, AGN-DESI cross-id), LePhare PDFz pickle and SEDs HDF5, detection images, star masks, column descriptions, arXiv paper source, supplements (`hatamnia-lss/`, `toni/`). Raw and immutable. |
+| `/mnt/nvme01/cosmos-web-dr1-catalog-manifest/` | Immutable manifest tree. Keep the tracked SHA-256 files unchanged as well. |
+| `/mnt/nvme01/cosmos-p2r07/` | Separate Samsung work root. Only the [three mapped directories](../configs/README.md#ml01-placement) are eligible under a named order. |
 | `reference-files/speczcompilation` (operator-stated) | Spec-z compilation checkout (Khostovan et al.), LFS-backed; absolute path and HEAD SHA pinned in the manifest. |
 | `vps3557752:/opt/agents/repos/cosmosweb2025-data/CIGALE_SEDs_v1/` | Off-box CIGALE per-source SEDs (~175 GB). Not downloaded; deferred. Per-source lookups for candidate characterization, never bulk-loaded. |
 
@@ -205,8 +207,8 @@ cosmos2025-anomalies/
 
 | Environment | Role | Compute |
 |-------------|------|---------|
-| ML01 (primary) | Repo at `/opt/agents/repos/cosmos2025-anomalies`, v1.1 holdings, shared venv `/opt/agents/venv/` | 5950X / 128G / A4000 16GB |
-| psql01 (10.25.20.8) | PostgreSQL: verified `cosmos2025_v11.source` mirror and read-only `cosmos2025.catalog` v1 baseline | Runtime cutover pending |
+| ML01 | Execution on a reviewed checkout with the local analyst handoff | 5950X, 128 GiB, A4000. Samsung for writes, ORICO for read-mostly inputs |
+| pgsql03 | PostgreSQL 19 research service | 12 vCPUs, 48 GiB RAM |
 | vps3557752 (storage server) | Off-box SED archive root | Not an execution host |
 
 ---

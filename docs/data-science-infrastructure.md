@@ -1,10 +1,10 @@
 <!--
 ---
 title: "Data Science Infrastructure Reference"
-description: "Live infrastructure reference for the radioastronomy.io research cluster"
+description: "COSMOS execution on ML01, pgsql03 access and historical cluster notes"
 author: "VintageDon"
-date: "2026-01-02"
-version: "1.1"
+date: "2026-12-26"
+version: "1.2"
 status: "Active"
 tags:
   - type: reference
@@ -15,17 +15,28 @@ tags:
 
 # Data Infrastructure Reference
 
-This project uses shared research infrastructure on the radioastronomy.io cluster. This document provides connection details and usage patterns.
+## COSMOS runtime
 
-> **Template Note**: This is our actual production infrastructure, not a placeholder. There's no sensitive information here, so we include it in the template repository as a working example of an infrastructure reference document. AI agents and LLMs can use this to understand the environment they're operating in. When forking this template for your own projects, replace this file with your own infrastructure details or remove it if not applicable.
+ML01 runs the analysis. The Samsung enterprise NVMe holds the immutable
+catalog and its manifest in separate trees beside the dedicated P2R-07 work
+root. ORICO holds read-mostly inputs. See the [placement requirements](../configs/README.md#ml01-placement).
 
----
+The research service is **pgsql03** (VM 2009, PostgreSQL 19, 12 vCPUs,
+48 GiB RAM). Compare the effective analyst host and port with the
+`p2r07` values in [data_paths.yaml](../configs/data_paths.yaml). Use
+the [local analyst handoff](../configs/README.md#analyst-access) for
+`cosmos2025_v11_ro`. Keep the legacy environment variable names.
+Do not source a global environment or use an administrator for analysis.
 
-## VM Inventory
+## Historical cluster notes
+
+The following January 2026 examples describe other services. Use the
+[current project state](project-state.md) for COSMOS host selection.
+
+### Other VMs in the earlier inventory
 
 | VMID | Hostname | OS | IP | vCPU | RAM | Storage | Purpose |
 |------|----------|----|----|------|-----|---------|---------|
-| 2002 | radio-pgsql01 | Ubuntu 24.04 | 10.25.20.8 | 8 | 32G | 250G | Primary research PostgreSQL (pgvector, postgis) |
 | 2012 | radio-pgsql02 | Ubuntu 24.04 | 10.25.20.16 | 4 | 16G | 100G | Application PostgreSQL (Gitea, local apps) |
 | 2005 | radio-gpu01 | Ubuntu 24.04 | 10.25.20.10 | 12 | 48G | 100G | Data science / ML VM (A4000 GPU) |
 | 2018 | radio-neo4j01 | Ubuntu 24.04 | 10.25.20.21 | 6 | 24G | 250G | Graph database |
@@ -37,47 +48,6 @@ This project uses shared research infrastructure on the radioastronomy.io cluste
 | 2006 | radio-agents01 | Ubuntu 24.04 | 10.25.20.20 | 8 | 32G | 200G | AI agents, MetaMCP, monitoring stack |
 
 ---
-
-## Global Environment
-
-All research VMs source credentials from `/opt/global-env/research.env`. Projects should load this file rather than hardcoding connection details.
-
-```bash
-# Load in shell
-set -a && source /opt/global-env/research.env && set +a
-
-# Load in Python
-from dotenv import load_dotenv
-load_dotenv('/opt/global-env/research.env')
-```
-
----
-
-## Database Connections
-
-### PostgreSQL (pgsql01 - Research Data)
-
-Use admin credentials for all connections. Individual database users deprecated.
-
-```python
-import os
-import psycopg2
-
-conn = psycopg2.connect(
-    host=os.getenv('PGSQL01_HOST'),
-    port=os.getenv('PGSQL01_PORT'),
-    user=os.getenv('PGSQL01_ADMIN_USER'),
-    password=os.getenv('PGSQL01_ADMIN_PASSWORD'),
-    database=os.getenv('PGSQL01_DESIVAST_DB')  # or other DB variable
-)
-```
-
-Available databases on pgsql01:
-
-- `PGSQL01_DESIVAST_DB` — DESI-VAST void catalog
-- `PGSQL01_FASTSPEC_DB` — FastSpecFit spectroscopic data
-- `PGSQL01_COSMICVOIDS_ARD_DB` — Cosmic voids analysis-ready dataset
-- `PGSQL01_RBH1_DB` — RBH-1 validation data
 
 ### Neo4j
 
@@ -105,7 +75,7 @@ response = requests.post(
 
 ---
 
-## Processing Patterns
+### Processing Patterns
 
 Default batch processing configuration from env:
 
@@ -117,7 +87,7 @@ Default batch processing configuration from env:
 
 ---
 
-## Monitoring
+### Monitoring
 
 Logs and metrics from all data science VMs route to radio-agents01's monitoring stack (Prometheus/Loki/Grafana) with 7-day retention.
 

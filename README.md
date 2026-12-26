@@ -3,9 +3,9 @@
 title: "COSMOS2025 Anomaly Detection"
 description: "Systematic anomaly detection on the COSMOS-Web DR1 photometric catalog — exploiting tension between independent measurements to find scientifically valuable outliers"
 author: "VintageDon"
-date: "2026-08-18"
-version: "1.0"
-status: "ETL v2 Verified; Operator Cutover Pending"
+date: "2026-12-26"
+version: "1.1"
+status: "ETL v2 verified, P2R-07 awaiting an order"
 tags:
   - type: project-root
   - domain: [astronomy, anomaly-detection, data-science]
@@ -33,8 +33,9 @@ This project applies outlier detection methods to the COSMOS-Web v1.1
 photometric catalog (Shuntov et al. 2025), a 784,016-source dataset spanning
 37 photometric bands from UV through mid-infrared. The verified
 `cosmos2025_v11.source` mirror preserves all twelve release and supplement
-tables. The next science stage exploits *tension between independent
-measurements* after operator approval of MetaMCP cutover and T_A v2.
+tables. The next proposed study compares the LePhare and CIGALE stellar
+mass estimates on development data. The [ML01 preparation](docs/project-state.md)
+checked storage and connectivity. Starting the study requires a separate order.
 
 Each source receives a multi-component **tension vector** quantifying disagreement across four axes:
 
@@ -59,8 +60,8 @@ The project is catalog-only — no image-level analysis, no spectroscopy, no pro
 | ETL execution | ✅ Complete | Twelve lossless mirrors plus provenance loaded into `cosmos2025_v11.source` |
 | ETL verification | ✅ Complete | Source pins, schema, values, provenance, analyst permissions, and v1 identity passed Gates 3.5–3.11; P2R-04 spec-z linkage unit passed Gates 4.1–4.6 |
 | Spec-z science surface | ✅ Adopted with conditions | P2R-05 association/eligibility product installed and mechanically sealed; scientifically adopted on 2026-10-05 per `review.md`; downstream work follows the S5 conditions; sealed rows retain the frozen `pending_scientific_adoption` value |
-| Runtime cutover | ⏳ Pending approval | MetaMCP cutover remains an operator action; direct analyst access is verified |
-| Feature engineering | ⏳ Pending approval | T_A v2 design follows cutover; v1 Phase 2 products remain historical evidence only |
+| ML01 preparation | TCP verified | pgsql03 reached from ML01. Verify direct analyst privileges before reading data. The separate MetaMCP connector cannot prove them. |
+| Feature engineering | Awaiting an order | T_A v2 design accepted with conditions. The v1 Phase 2 products remain historical evidence. |
 | Anomaly detection | 🔲 Planned | Isolation Forest, SOM-based density estimation on tension features |
 | Characterization | 🔲 Planned | Phase 2 — SED-level analysis of top candidates |
 | ARD release | 🔲 Planned | Tension scalars + anomaly scores packaged as community data product |
@@ -93,7 +94,8 @@ the retired v1 pipeline and are intentionally not presented as current.
 | Stage | Environment | Hardware |
 |-------|-------------|----------|
 | ETL, exploration, feature engineering | ML01 bare metal | 5950X / 128G / A4000 16GB |
-| Catalog queries | psql01 (cluster VM) | `cosmos2025_v11.source` read-only mirror; `cosmos2025.catalog` v1 baseline |
+| Catalog queries | pgsql03 (PostgreSQL 19) | Read-only v1.1 mirror and analysis inputs |
+| P2R-07 work | ML01 Samsung enterprise NVMe | Dedicated [staging, snapshot and temporary paths](configs/README.md#ml01-placement) |
 | SED characterization (Phase 2) | Desktop workstation | RTX 3080 12GB |
 
 ---
@@ -172,7 +174,7 @@ of T_A v2 remains pending operator approval.
 ### Prerequisites
 
 - Python 3.10+ with astropy, pyarrow, numpy, psycopg2
-- PostgreSQL access to psql01 (see [AGENTS.md](AGENTS.md) for connection details)
+- For approved live analysis, [read-only analyst access](configs/README.md#analyst-access) to pgsql03
 - COSMOS-Web DR1 data products (login-gated at [cosmos-web.astro.caltech.edu](https://cosmos-web.astro.caltech.edu/))
 
 ### Setup
@@ -230,7 +232,7 @@ We practice open science and open methodology — our version of "showing your w
 
 ---
 
-Last Updated: August 18, 2026 | ETL v2 Verified; Operator Cutover Pending
+Last Updated: December 26, 2026 | ETL v2 verified, P2R-07 awaiting an order
 
 ## Directory guide
 

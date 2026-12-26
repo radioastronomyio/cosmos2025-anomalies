@@ -3,13 +3,10 @@
 # All paths are ML01-relative unless noted. Inspection, ETL, and analysis
 # code load this file rather than hardcoding paths.
 #
-# Database credentials: injected from Doppler project `ml01`, config `dev`,
-# and not stored here. See the "database" section for env var names.
-#
-# Path-existence contract: every local filesystem path below exists on disk
-# at spec P2R-01 gate 1.5. Two annotated exemptions:
-#   - processed/ dirs are created on demand by a future pipeline run
-#   - external_holdings/ is off-box (host:path on the storage server)
+# Runtime reads use the ignored ML01 analyst handoff. Bootstrap uses the
+# separately authorized ml01/dev path. Keep credential values out of Git.
+# Paths are declared locations. Verify actual mounts before each ordered run.
+# Historical ETL outputs may be absent. External holdings live off-box.
 
 # ---------------------------------------------------------------------------
 # Data root on ML01 NVMe (COSMOS-Web DR1 v1.1 holdings; raw and immutable)
@@ -123,13 +120,28 @@ specz_science:
   install_batch_rows: 2000
 
 # ---------------------------------------------------------------------------
-# Database (psql01)
+# ML01 P2R-07 placement and endpoint checks. These are admission constraints
+# for a separately ordered job. Never redirect earlier ETL or P2R-05 outputs.
+p2r07:
+  work_root: /mnt/nvme01/cosmos-p2r07
+  staging_dir: /mnt/nvme01/cosmos-p2r07/staging
+  snapshot_dir: /mnt/nvme01/cosmos-p2r07/snapshot
+  temporary_dir: /mnt/nvme01/cosmos-p2r07/tmp
+  # Protect data_root above and this separate raw manifest tree.
+  raw_manifest_root: /mnt/nvme01/cosmos-web-dr1-catalog-manifest
+  # Check the effective host and port from database.runtime_v11 before login.
+  # These expected coordinates never supply missing connection settings.
+  expected_service: pgsql03
+  expected_host: "10.25.20.6"
+  expected_port: 5432
+
+# ---------------------------------------------------------------------------
+# Database (pgsql03). PGSQL01_* names are retained for compatibility.
 # ---------------------------------------------------------------------------
 database:
-  # Bootstrap and verification transport only. Runtime consumers use the
-  # database-specific read-only contract below after operator cutover.
-  host_env: PGSQL01_HOST          # 10.25.20.8
-  port_env: PGSQL01_PORT          # 5432
+  # Flat keys are for authorized bootstrap and verification only.
+  host_env: PGSQL01_HOST
+  port_env: PGSQL01_PORT
   user_env: PGSQL01_ADMIN_USER
   password_env: PGSQL01_ADMIN_PASSWORD
   maintenance_database: postgres
@@ -145,8 +157,8 @@ database:
     schema: catalog
     access: read_only
 
-  # Runtime ETL v2 contract. Direct ML01 analyst HBA coverage remains a
-  # pending operator action; these are names only, never credential values.
+  # Read-only analyst. Use the five names from the ignored ML01 handoff.
+  # The prefix does not identify the server. Reject stale inherited overrides.
   runtime_v11:
     host_env: PGSQL01_HOST
     port_env: PGSQL01_PORT
@@ -157,10 +169,7 @@ database:
     schema: source
     access: read_only
 
-  # Inject credentials through the ML01 scoped runtime:
-  #   doppler run --project ml01 --config dev -- python your_script.py
-  #
-  # Python reads the injected values from os.environ by the names above.
+  # Never inject a bootstrap environment into an analyst run.
 
 # ---------------------------------------------------------------------------
 # ETL v2 Gate 3.7 persistent bootstrap
