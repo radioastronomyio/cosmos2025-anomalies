@@ -18,6 +18,57 @@ related_documents:
 
 # Repository Test Suites
 
+## Clean clone and local checks
+
+Run these commands at the repository root in the project test environment.
+Use a full Git clone because the manifest and ETL tests compare committed
+blobs from previous revisions. The verified environment used Python 3.14,
+pytest, PyYAML, NumPy, SciPy, pandas, Astropy, pyarrow, psycopg and psycopg2.
+Do not provide admin credentials to an offline run.
+
+```bash
+python -m pytest -q -rs
+python -m pytest -m local_inputs --require-local-inputs -q -ra
+```
+
+The first command works with no external holdings. The second command is
+for an authorized site with the complete source installation. It fails if
+required inputs are absent. The default suite also runs the four marked
+checks if it detects either source root or the SED sidecar. Even a partial
+installation must pass all four.
+
+| Marked test | Required property |
+|---|---|
+| `test_sed_digest_sidecar_reproduces_from_full_listing` | The external listing matches the aggregate sidecar's full hash, ordered row hash, count and bytes. |
+| `test_production_full_verifier` | Files in both source trees match the tracked manifest. |
+| `test_default_check_reproduces_tracked_dictionary_byte_identical` | Full profiles reproduce the tracked dictionary and candidate report exactly. |
+| `test_post_archive_simulation_keeps_all_four_checks_green` | Live metadata matches every semantic field against the sealed archive. |
+
+Nine existing PostgreSQL scratch tests have a separate administrator prerequisite.
+Three are in `test_specz_hazard_repairs.py` and six are in
+`test_specz_science_install_scratch.py`. Their checks and prerequisites are
+unchanged. Without data or credentials, expect four local skips and nine
+database skips. The database tests require separate authorization.
+
+The toy fixture reads structural labels from the tracked dictionary and
+writes empty FITS tables, invented text rows and toy descriptions under
+pytest's temporary directory. Only the toy sources use temporary digest pins.
+The real loader still parses all twelve structures, builds the dictionary
+and checks its invariants. The offline path also checks the committed schema,
+conformance cases and verification report. A replay resolves repository
+inputs in this clone, validates their exact digests and leaves recorded
+paths and source evidence untouched. Explicit external inputs remain subject
+to the same digest checks.
+
+## Findings
+
+| ID | Evidence and recommendation | Decision |
+|---|---|---|
+| CI-01 | The SED CSV sidecar is absent from the Git tree. A missing sidecar must fail a staged integrity run. Keep the listing and sidecar together at the authorized site. | Keep the sidecar as a required local input? |
+| CI-02 | Synthetic headers exercise parsing and mapping. Only source-backed checks can establish the real manifest, semantic fields and profile bytes. This dispatch excluded catalogue access, so the four live checks still need an authorized run. | Require the live integrity run before scientific use? |
+| CI-03 | The original replay rejected a valid clone when an obsolete checkout had different bytes. The same test now accepts the verified clone and rejects an altered clone even when the old file is correct. This is a test defect. No failure established a production defect. | Accept the verified clone as authoritative for repository inputs? |
+| CI-04 | Don approved the nine pre-existing administrator skips separately for this dispatch. No administrator test was reclassified. | Keep database integration distinct from input integrity for later runs? |
+
 ## Astro Infra 01 baseline
 
 A full clone of `9a34610` with the project environment and no access to
@@ -126,8 +177,8 @@ PYTHONDONTWRITEBYTECODE=1 /opt/agents/venv/bin/python \
 - named mutation diagnostics for wrong `D` mapping, collision, and
   overlength identifiers;
 - all twelve configured source tables and thirteen authorized metadata rows;
-- live `TFIELDS`, native-ID, vector-count, and Toni `ID` to `id` reconciliation;
-- byte-identical regeneration of `data/dictionary/columns-v11.csv`.
+- toy `TFIELDS`, native-ID, vector-count, and Toni `ID` to `id` reconciliation,
+- byte-identical regeneration of `data/dictionary/columns-v11.csv` with local inputs.
 
 Run the focused suite and production reproducibility check:
 
