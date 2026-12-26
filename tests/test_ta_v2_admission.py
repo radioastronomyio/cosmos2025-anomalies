@@ -14,6 +14,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.features.ta_v2.admission.environment import (
+    LIBPQ_NAMES,
+    build_analyst_environment,
+    check_destination,
+)
 from src.features.ta_v2.admission.placement import Refusal, check_placement
 
 
@@ -192,3 +197,121 @@ def test_protected(placement, key):
     p = cfg["p2r07"]
     (cfg if key == "data_root" else p)[key] = p["work_root"]
     refuse(placement, "raw_overlap")
+
+
+NAMES = {
+    "host_env": "PGSQL01_HOST",
+    "port_env": "PGSQL01_PORT",
+    "database_env": "PGSQL01_COSMOS2025_V11_DB",
+    "user_env": "PGSQL01_COSMOS2025_V11_USER",
+    "password_env": "PGSQL01_COSMOS2025_V11_PASSWORD",
+}
+MINIMAL = {"PATH": "/fiction/bin", "LANG": "C", "HOME": "/fiction/home"}
+ANALYST = dict(
+    zip(NAMES.values(), ("192.0.2.8", "5432", "fake-db", "fake-operator", "fake=pw"))
+)
+HANDOFF = "\n# Invented assignments only\n" + "\n".join(
+    f"{k}={v}" for k, v in ANALYST.items()
+)
+
+
+@pytest.fixture
+def config(placement):
+    cfg = placement["config"]
+    cfg["database"] = {"runtime_v11": NAMES.copy()}
+    cfg["p2r07"].update(expected_host=ANALYST["PGSQL01_HOST"], expected_port=5432)
+    return cfg
+
+
+def test_environment_is_fresh_and_sanitized(config, monkeypatch):
+    import json
+
+    monkeypatch.setenv("PGHOST", "outside-fixture")
+    child, record = build_analyst_environment(
+        HANDOFF, dict(MINIMAL, EXTRA="ignored"), config
+    )
+    assert child == {**ANALYST, **MINIMAL}
+    assert record
+    for private in list(ANALYST.values())[2:]:
+        assert private not in json.dumps(record)
+    check_destination(child, config)
+
+
+@pytest.mark.parametrize(
+    "name",
+    sorted(
+        LIBPQ_NAMES
+        | set(NAMES.values())
+        | {"DOPPLER_CONFIG", "PGSQL01_ADMIN_PASSWORD", "PGSQL01_ADMIN_OTHER"}
+    ),
+)
+def test_inherited_override(config, name):
+    with pytest.raises(Refusal) as exc:
+        build_analyst_environment(HANDOFF, {**MINIMAL, name: ""}, config)
+    assert exc.value.code.startswith("inherited_")
+
+
+def test_distinct_override_reasons(config):
+    reasons = []
+    for name in [
+        "PGHOST",
+        "PGOPTIONS",
+        "PGSERVICE",
+        "PGPASSFILE",
+        "PGSQL01_ADMIN_PASSWORD",
+        "PGSQL01_HOST",
+    ]:
+        with pytest.raises(Refusal) as error:
+            build_analyst_environment(HANDOFF, {**MINIMAL, name: "shadow"}, config)
+        reasons.append(error.value.code)
+    assert len(set(reasons)) == len(reasons)
+
+
+@pytest.mark.parametrize(
+    "text,code",
+    [
+        (HANDOFF + "\nPGSQL01_HOST=shadow", "duplicate"),
+        (HANDOFF + "\nEXTRA=unknown", "unknown"),
+        (HANDOFF.replace("fake=pw", ""), "empty"),
+        (HANDOFF.rsplit("\n", 1)[0], "missing"),
+        (HANDOFF + "\nBROKEN", "malformed"),
+    ],
+)
+def test_bad_handoff(config, text, code):
+    with pytest.raises(Refusal) as exc:
+        build_analyst_environment(text, MINIMAL, config)
+    assert exc.value.code == code
+
+
+@pytest.mark.parametrize(
+    "field,value,code",
+    [
+        ("HOST", "192.0.2.9", "wrong_host"),
+        ("HOST", "fixture-server", "host_name"),
+        ("HOST", "192.0.2.8 ", "host_space"),
+        ("PORT", "05432", "port_zero_pad"),
+        ("PORT", "5432 ", "port_space"),
+        ("PORT", "0", "port_range"),
+        ("PORT", "65536", "port_range"),
+        ("PORT", "+5432", "port_syntax"),
+        ("PORT", "５４３２", "port_syntax"),
+        ("PORT", "5433", "wrong_port"),
+        ("PORT", "9" * 5000, "port_range"),
+    ],
+)
+def test_destination(config, field, value, code):
+    with pytest.raises(Refusal) as exc:
+        check_destination({**ANALYST, "PGSQL01_" + field: value}, config)
+    assert exc.value.code == code
+
+
+@pytest.mark.parametrize("name", ["PGSQL01_HOST", "PGSQL01_PORT"])
+def test_expected_values_never_fill_missing_fields(config, name):
+    with pytest.raises(Refusal):
+        check_destination({k: v for k, v in ANALYST.items() if k != name}, config)
+
+
+def test_config_cannot_alias_an_admin_name(config):
+    config["database"]["runtime_v11"]["host_env"] = "PGSQL01_ADMIN_HOST"
+    with pytest.raises(Refusal, match="analyst_names"):
+        build_analyst_environment(HANDOFF, MINIMAL, config)
