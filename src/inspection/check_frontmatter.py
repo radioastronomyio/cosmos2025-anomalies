@@ -39,6 +39,7 @@ Examples
 # =============================================================================
 
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -123,6 +124,103 @@ def load_vocabulary(strategy_path: Path) -> dict[str, set[str]]:
     return vocab
 
 
+_EXCEPTION_HEADING = "## Hash-bound exceptions"
+_EXCEPTION_HEADER = ["Path", "SHA-256", "Allowed tag", "Authority", "Reason"]
+_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
+_AUTHORIZED = {"docs/research/specz-science-p2r05/review.md": ("type: research", "ACT-20261226-f9e765")}
+
+
+def _strip_span(cell):
+    return cell[1:-1] if len(cell) >= 2 and cell[0] == "`" and cell[-1] == "`" else cell
+
+
+def _safe_relative(path):
+    try:
+        p = Path(path)
+        rel = p.relative_to(REPO_ROOT) if p.is_absolute() else p
+        if not rel.parts or any(part in ("..", ".") for part in rel.parts):
+            return None
+        node = REPO_ROOT
+        for part in rel.parts:
+            node = node / part
+            if node.is_symlink() or not node.exists():
+                return None
+        return rel
+    except (ValueError, OSError):
+        return None
+
+
+def load_exceptions(strategy_path: Path):
+    """Validate the guide independently of any individual document."""
+    mapping, findings = {}, []
+    try:
+        lines = strategy_path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        return {}, [f"unreadable tagging strategy: {exc}"]
+    header_seen = in_section = False
+    for raw in lines:
+        if raw.strip() == _EXCEPTION_HEADING:
+            in_section, header_seen = True, False
+            continue
+        if not in_section:
+            continue
+        if raw.lstrip().startswith("#"):
+            break
+        stripped = raw.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if len(cells) != 5:
+            findings.append(f"malformed exception row: {stripped}")
+            continue
+        if cells == _EXCEPTION_HEADER:
+            header_seen = True
+            continue
+        if all(set(c) <= set("-: ") for c in cells):
+            continue
+        rel_path, digest, tag, authority, reason = (_strip_span(c) for c in cells)
+        grant = _AUTHORIZED.get(rel_path)
+        if grant is None:
+            findings.append(f"unauthorized exception path: {rel_path}")
+            continue
+        if not _DIGEST_RE.match(digest):
+            findings.append(f"invalid SHA-256 digest for {rel_path}")
+            continue
+        if not reason:
+            findings.append(f"missing reason for {rel_path}")
+            continue
+        if (tag, authority) != grant:
+            findings.append(f"row deviates from authorized grant: {rel_path}")
+            continue
+        if _safe_relative(REPO_ROOT / rel_path) is None or not (REPO_ROOT / rel_path).is_file():
+            findings.append(f"missing or unsafe target for {rel_path}")
+            continue
+        if rel_path in mapping:
+            findings.append(f"duplicate exception row: {rel_path}")
+            continue
+        mapping[rel_path] = {"sha256": digest, "tag": tag, "authority": authority, "reason": reason}
+    if not in_section or not header_seen:
+        findings.append("missing exception table header")
+    return ({} if findings else mapping), findings
+
+
+def permits_exception(path, category, value, mapping):
+    """Require the original path, exact tag and current whole-file bytes."""
+    if not mapping:
+        return False
+    rel = _safe_relative(path)
+    if rel is None:
+        return False
+    entry = mapping.get(rel.as_posix())
+    if entry is None or category != "type" or f"{category}: {value}" != entry["tag"]:
+        return False
+    try:
+        digest = hashlib.sha256((REPO_ROOT / rel).read_bytes()).hexdigest()
+    except OSError:
+        return False
+    return digest == entry["sha256"]
+
+
 def tracked_markdown_files() -> list[Path]:
     """Enumerate tracked Markdown files minus the furniture exemption set."""
     output = subprocess.run(
@@ -164,7 +262,7 @@ def extract_frontmatter(path: Path) -> tuple[str | None, int]:
     return payload, end_line
 
 
-def check_file(path: Path, vocab: dict[str, set[str]]) -> list[str]:
+def check_file(path: Path, vocab: dict[str, set[str]], exceptions=None) -> list[str]:
     """
     Validate one Markdown file against the frontmatter contract.
 
@@ -174,6 +272,9 @@ def check_file(path: Path, vocab: dict[str, set[str]]) -> list[str]:
         File to check.
     vocab : dict[str, set[str]]
         Allowed tag values per category.
+
+    exceptions : dict, optional
+        Validated path and hash entries from the guide.
 
     Returns
     -------
@@ -232,7 +333,7 @@ def check_file(path: Path, vocab: dict[str, set[str]]) -> list[str]:
         values = raw if isinstance(raw, list) else [raw]
         for value in values:
             value = str(value).strip()
-            if value not in vocab[key]:
+            if value not in vocab[key] and not permits_exception(path, key, value, exceptions):
                 violations.append(
                     f"{rel}:{end_line}: {key} tag {value!r} not in tagging-strategy.md vocabulary"
                 )
@@ -255,14 +356,14 @@ def main() -> None:
     args = parser.parse_args()
 
     vocab = load_vocabulary(TAGGING_STRATEGY)
-    files = [args.file.resolve()] if args.file else tracked_markdown_files()
+    files = [args.file.absolute()] if args.file else tracked_markdown_files()
 
-    violations: list[str] = []
+    exceptions, violations = load_exceptions(TAGGING_STRATEGY)
     for path in files:
         if not path.exists():
             violations.append(f"{path}: file does not exist")
             continue
-        violations.extend(check_file(path, vocab))
+        violations.extend(check_file(path, vocab, exceptions))
 
     if violations:
         print(f"frontmatter check: {len(violations)} violation(s)")
