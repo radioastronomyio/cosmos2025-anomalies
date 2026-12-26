@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Script Name  : session.py
 Description  : Check session identity, read-only state and privileges using fixed read-only statements.
@@ -56,7 +55,7 @@ def _rows(cursor, key):
     try:
         cursor.execute(STATEMENTS[key])
         rows = cursor.fetchall()
-    except Exception:
+    except Exception:  # noqa: BLE001 - never expose driver or injected probe diagnostics
         raise Refusal("query_error") from None
 
     if not isinstance(rows, (list, tuple)) or any(
@@ -80,7 +79,7 @@ def verify_session(connection, config):
     del config  # The approved database, roles and statements are fixed.
     try:
         cursor = connection.cursor()
-    except Exception:
+    except Exception:  # noqa: BLE001 - never expose driver or injected probe diagnostics
         raise Refusal("query_error") from None
     try:
         row = _single(cursor, "identity", 3)
@@ -145,5 +144,5 @@ def verify_session(connection, config):
     finally:
         try:
             cursor.close()
-        except Exception:
+        except Exception:  # noqa: BLE001 - never expose driver or injected probe diagnostics
             raise Refusal("query_error") from None

@@ -37,6 +37,7 @@ The project protects the inputs regardless of filesystem permissions.
 | Key in `data_paths.yaml` | Purpose |
 |---|---|
 | `data_root` and `p2r07.raw_manifest_root` | Immutable raw catalog and its separate manifest. Keep the repository SHA-256 files unchanged too. |
+| `p2r07.expected_device` | The [admission checks](../src/features/ta_v2/admission/README.md) refuse the default null value. Supply a verified device only under an Order A dispatch. |
 | `p2r07.work_root` | Dedicated Samsung parent `/mnt/nvme01/cosmos-p2r07`. No authorization to write its siblings. |
 | `p2r07.staging_dir` | Staging under `staging/`. Preserve the preparation receipt. |
 | `p2r07.snapshot_dir` | A separately ordered snapshot under `snapshot/`. Never overwrite a sealed snapshot. |

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Script Name  : placement.py
 Description  : Verify the work tree against an injected mount table and filesystem probe.

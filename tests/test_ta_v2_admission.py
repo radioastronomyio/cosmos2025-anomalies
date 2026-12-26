@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Script Name  : test_ta_v2_admission.py
 Description  : Exercise synthetic admission checks without a database or live storage.
@@ -9,12 +8,13 @@ Link         : https://github.com/radioastronomyio/cosmos2025-anomalies
 """
 
 import os
-from src.features.ta_v2.admission.session import verify_session
+from datetime import UTC
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from src.features.ta_v2.admission import admit, verify_session
 from src.features.ta_v2.admission.environment import (
     LIBPQ_NAMES,
     build_analyst_environment,
@@ -28,6 +28,7 @@ def offline(monkeypatch):
     import builtins
     import io
     import socket
+
     import psycopg
 
     def forbidden(*args, **kwargs):
@@ -90,12 +91,12 @@ def tree(parent, basename="cosmos-p2r07"):
 def placement(tmp_path):
     parent = tmp_path / "test disk"
     cfg = tree(parent)
-    return dict(
-        config=cfg,
-        mountinfo_text=mount(parent),
-        probe=FixtureProbe(),
-        minimum_bytes=100,
-    )
+    return {
+        "config": cfg,
+        "mountinfo_text": mount(parent),
+        "probe": FixtureProbe(),
+        "minimum_bytes": 100,
+    }
 
 
 def test_accept_exact_layout_and_uuid(placement):
@@ -476,3 +477,135 @@ def test_refusal_reasons(config, case, code):
     with pytest.raises(Refusal) as err:
         verify_session(conn, config)
     assert err.value.code == code
+
+
+@pytest.fixture
+def request_args(tmp_path, config, placement):
+    from datetime import datetime
+
+    conn = Script()
+    calls = []
+
+    def factory(env):
+        calls.append(env)
+        return conn
+
+    return (
+        dict(
+            **placement,
+            revision="e" * 40,
+            receipt_path=tmp_path / "admit.json",
+            handoff_text=HANDOFF,
+            inherited_env=MINIMAL,
+            now=datetime(2026, 1, 1, tzinfo=UTC),
+            connection_factory=factory,
+        ),
+        calls,
+        conn,
+    )
+
+
+def test_canonical_receipt(request_args):
+    import hashlib
+    import json
+    from datetime import timedelta
+
+    args, calls, conn = request_args
+    path = args["receipt_path"]
+    out = admit(**args)
+    assert conn.closed and calls == [{**MINIMAL, **ANALYST}]
+    assert out["statuses"] == [
+        {"stage": s, "status": "pass", "reason_code": None}
+        for s in ("placement", "environment", "destination", "session")
+    ]
+    assert out["generated_at"] == "2026-01-01T00:00:00Z"
+    assert out["revision"] == args["revision"]
+    assert out["expected_host"] == "192.0.2.8" and out["expected_port"] == 5432
+    encoded = json.dumps(args["config"], sort_keys=True, separators=(",", ":")).encode()
+    assert out["config_digest"] == hashlib.sha256(encoded).hexdigest()
+    original = path.read_bytes()
+    assert (
+        original
+        == (json.dumps(out, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    )
+    for value in [
+        *list(ANALYST.values())[2:],
+        ROLE,
+        DATABASE,
+        "SELECT",
+        "SHOW",
+        str(path.parent),
+    ]:
+        assert value.encode() not in original
+    with pytest.raises(Refusal, match="collision"):
+        admit(**args)
+    assert len(calls) == 1 and original == path.read_bytes()
+    args["now"] += timedelta(seconds=1)
+    args["connection_factory"] = lambda child: Script()
+    args["receipt_path"] = path.with_suffix(".second")
+    admit(**args)
+    assert args["receipt_path"].read_bytes() == original.replace(
+        b"00:00:00Z", b"00:00:01Z"
+    )
+
+
+@pytest.mark.parametrize(
+    "stage,code",
+    [
+        (0, "device_unset"),
+        (1, "inherited_pghost"),
+        (2, "wrong_host"),
+        (3, "read_only_masked"),
+    ],
+)
+def test_stop_at_first_refusal(request_args, stage, code):
+    args, calls, conn = request_args
+    conn.answers[1] = [("off",)]
+    if stage < 3:
+        args["handoff_text"] = HANDOFF.replace("192.0.2.8", "192.0.2.9")
+    if stage < 2:
+        args["inherited_env"] = {**MINIMAL, "PGHOST": "private-value"}
+    if stage == 0:
+        args["config"]["p2r07"]["expected_device"] = None
+    out = admit(**args)
+    assert len(calls) == int(stage == 3)
+    assert [s["status"] for s in out["statuses"]] == ["pass"] * stage + ["refused"] + [
+        "skipped"
+    ] * (3 - stage)
+    assert out["statuses"][stage]["reason_code"] == code
+    assert "private-value" not in args["receipt_path"].read_text()
+    if stage == 3:
+        assert conn.closed
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, Refusal])
+def test_factory_details_stay_private(request_args, failure):
+    args, _, _ = request_args
+
+    def fail(child):
+        raise failure("sensitive diagnostic")
+
+    args["connection_factory"] = fail
+    status = admit(**args)["statuses"][-1]
+    assert status["status"] == "refused"
+    assert "sensitive diagnostic" not in args["receipt_path"].read_text()
+
+
+@pytest.mark.parametrize("bad", ["", "not mountinfo", "invalid device row"])
+def test_refuse_missing_or_malformed_mounts(placement, bad):
+    placement["mountinfo_text"] = bad
+    with pytest.raises(Refusal):
+        check_placement(**placement)
+
+
+def test_untrusted_probe_cannot_publish_an_error_message(request_args):
+    args, calls, _ = request_args
+
+    def bad_probe(path, mode):
+        raise Refusal("fake-pw private details")
+
+    args["probe"].access = bad_probe
+    report = admit(**args)
+    assert not calls
+    assert report["statuses"][0]["reason_code"] == "p2r07_receipt_check_failed"
+    assert "private details" not in args["receipt_path"].read_text()

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Script Name  : environment.py
 Description  : Construct a clean analyst environment and check its literal destination.
@@ -17,19 +16,51 @@ _RUNTIME_KEYS = ("host_env", "port_env", "database_env", "user_env", "password_e
 # PostgreSQL 19, libpq section 32.15. Include connection and session defaults.
 # https://www.postgresql.org/docs/19/libpq-envars.html
 LIBPQ_NAMES = frozenset(
-    """
-PGAPPNAME PGCHANNELBINDING PGCLIENTENCODING PGCONNECT_TIMEOUT
-PGDATABASE PGDATESTYLE PGGEQO PGGSSDELEGATION
-PGGSSENCMODE PGGSSLIB PGHOST PGHOSTADDR
-PGKRBSRVNAME PGLOADBALANCEHOSTS PGLOCALEDIR PGMAXPROTOCOLVERSION
-PGMINPROTOCOLVERSION PGOAUTHCAFILE PGOPTIONS PGPASSFILE
-PGPASSWORD PGPORT PGREQUIREAUTH PGREQUIREPEER
-PGREQUIRESSL PGSERVICE PGSERVICEFILE PGSSLCERT
-PGSSLCERTMODE PGSSLCOMPRESSION PGSSLCRL PGSSLCRLDIR
-PGSSLKEY PGSSLMAXPROTOCOLVERSION PGSSLMINPROTOCOLVERSION PGSSLMODE
-PGSSLNEGOTIATION PGSSLROOTCERT PGSSLSNI PGSYSCONFDIR
-PGTARGETSESSIONATTRS PGTZ PGUSER
-""".split()
+    [
+        "PGAPPNAME",
+        "PGCHANNELBINDING",
+        "PGCLIENTENCODING",
+        "PGCONNECT_TIMEOUT",
+        "PGDATABASE",
+        "PGDATESTYLE",
+        "PGGEQO",
+        "PGGSSDELEGATION",
+        "PGGSSENCMODE",
+        "PGGSSLIB",
+        "PGHOST",
+        "PGHOSTADDR",
+        "PGKRBSRVNAME",
+        "PGLOADBALANCEHOSTS",
+        "PGLOCALEDIR",
+        "PGMAXPROTOCOLVERSION",
+        "PGMINPROTOCOLVERSION",
+        "PGOAUTHCAFILE",
+        "PGOPTIONS",
+        "PGPASSFILE",
+        "PGPASSWORD",
+        "PGPORT",
+        "PGREQUIREAUTH",
+        "PGREQUIREPEER",
+        "PGREQUIRESSL",
+        "PGSERVICE",
+        "PGSERVICEFILE",
+        "PGSSLCERT",
+        "PGSSLCERTMODE",
+        "PGSSLCOMPRESSION",
+        "PGSSLCRL",
+        "PGSSLCRLDIR",
+        "PGSSLKEY",
+        "PGSSLMAXPROTOCOLVERSION",
+        "PGSSLMINPROTOCOLVERSION",
+        "PGSSLMODE",
+        "PGSSLNEGOTIATION",
+        "PGSSLROOTCERT",
+        "PGSSLSNI",
+        "PGSYSCONFDIR",
+        "PGTARGETSESSIONATTRS",
+        "PGTZ",
+        "PGUSER",
+    ]
 )
 
 # A configuration edit must never turn an administrator name into an analyst key.
