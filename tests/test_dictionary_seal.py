@@ -155,10 +155,10 @@ def test_cli_resolves_default_artifact_from_config(tmp_path: Path) -> None:
 # =============================================================================
 
 
-def test_fast_seal_cli_accepts_the_tracked_dictionary() -> None:
+def test_fast_seal_cli_accepts_the_tracked_dictionary(clone_config: Path) -> None:
     """Any frozen count, vocabulary, schema, or README drift must halt."""
     result = subprocess.run(
-        [sys.executable, str(VALIDATOR_PATH)],
+        [sys.executable, str(VALIDATOR_PATH), "--config", str(clone_config)],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -318,7 +318,7 @@ def test_read_dictionary_rejects_ragged_and_embedded_newline_csv(
 
 def test_git_ignore_exception_remains_narrow() -> None:
     """Only the sealed CSV exception may bypass general data ignores."""
-    validate_dictionary_seal.validate_git_ignore_contract()
+    validate_dictionary_seal.validate_git_ignore_contract(dictionary_path=DICTIONARY_PATH)
 
 
 def test_git_ignore_validator_detects_removed_negation(tmp_path: Path) -> None:

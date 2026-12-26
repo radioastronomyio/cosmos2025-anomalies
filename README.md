@@ -188,6 +188,14 @@ pip install astropy pyarrow numpy psycopg2-binary scipy scikit-learn jupyter pyy
 # Edit configs/data_paths.yaml with your data root paths
 ```
 
+### Testing
+
+Use a full clone and the [test environment and instructions](tests/README.md).
+Run `python -m pytest -q -rs` without database credentials. On a clean
+checkout, synthetic fixtures exercise the loader and the current clone
+supplies replay inputs. The four local integrity checks and nine existing
+database checks report separate prerequisites.
+
 ### Data Access
 
 The COSMOS-Web DR1 catalog is publicly available but requires a login. Download all catalog products and organize per the data layout documented in [AGENTS.md](AGENTS.md).

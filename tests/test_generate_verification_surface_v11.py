@@ -32,10 +32,11 @@ from src.etl import generate_schema_v11  # noqa: E402
 from src.etl import load_dictionary  # noqa: E402
 
 CONFIG_PATH = REPO_ROOT / "configs/data_paths.yaml"
+ARCHIVE = REPO_ROOT / "spec/2026-08/spec-p2r-03-etl-v2-mirror.md"
 
 
 @pytest.fixture(autouse=True)
-def pinned_p2r03_evidence_provider(monkeypatch: pytest.MonkeyPatch):
+def pinned_p2r03_evidence_provider(monkeypatch: pytest.MonkeyPatch, clone_config: Path):
     """Supply the P2R-03-committed bytes the frozen surface regenerates from.
 
     P2R-04 legitimately extended the live dictionary, DDL, conformance cases,
@@ -61,6 +62,17 @@ def pinned_p2r03_evidence_provider(monkeypatch: pytest.MonkeyPatch):
         return result.stdout
 
     monkeypatch.setattr(module, "historical_evidence_provider", provider)
+    # Keep the recorded locator. Only the physical read moves to the
+    # byte-identical repository archive, still subject to the compiler seal.
+    select = module.select_central_spec_read_path
+
+    def local_read(archive, active):
+        if (archive, active) == (module.ARCHIVED_CENTRAL_SPEC_PATH, module.ACTIVE_CENTRAL_SPEC_PATH):
+            return ARCHIVE
+        return select(archive, active)
+
+    monkeypatch.setattr(module, "select_central_spec_read_path", local_read)
+    monkeypatch.setattr(sys.modules[__name__], "CONFIG_PATH", clone_config)
     yield provider
 
 
@@ -96,12 +108,7 @@ def test_exact_evidence_paths_resolve_under_repository() -> None:
         "/opt/agents/repos/spec/2026-08/"
         "2026-08-16-cosmos2025-spec-p2r-03-etl-v2-mirror.md"
     )
-    # Post-closeout durable state: the spec lives in the month archive and the
-    # active queue no longer holds it, so the read path is the archive inode.
-    assert paths.central_spec_read == Path(
-        "/opt/agents/repos/spec/2026-08/"
-        "2026-08-16-cosmos2025-spec-p2r-03-etl-v2-mirror.md"
-    )
+    assert paths.central_spec_read == ARCHIVE
 
 
 def test_central_spec_archive_transition_selects_exactly_one_regular_file(
@@ -132,19 +139,49 @@ def test_central_spec_archive_transition_selects_exactly_one_regular_file(
         module.select_central_spec_read_path(archive, active)
 
 
+def _check_generated_contracts(config):
+    schema_rows = generate_schema_v11.read_dictionary(
+        Path(config["dictionary"]["columns_v11"])
+    )
+    generate_schema_v11.write_or_check(
+        schema_rows,
+        Path(config["dictionary"]["schema_v11_sql"]),
+        check=True,
+    )
+    conformance_rows = generate_conformance_v11._read_dictionary(
+        Path(config["dictionary"]["columns_v11"])
+    )
+    generate_conformance_v11.write_or_check(
+        conformance_rows,
+        Path(config["dictionary"]["conformance_cases_v11"]),
+        check=True,
+    )
+
+
+def test_generated_products_from_committed_dictionary():
+    """The three source-independent checks still run on every clone."""
+    _check_generated_contracts(yaml.safe_load(CONFIG_PATH.read_text()))
+    result = module.run_generation(CONFIG_PATH, check=True)
+    assert result["status"] == "passed"
+    assert result["mode"] == "check"
+
+
+@pytest.mark.local_inputs("Matching every dictionary field to source headers requires the original inputs.")
 def test_post_archive_simulation_keeps_all_four_checks_green(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Archive bytes preserve dictionary cells and every generated check."""
     config = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+    # The live comparison includes recorded absolute provenance strings.
+    # A clone relocates outputs, but the original semantic source paths
+    # are part of the pinned dictionary values.
+    original = yaml.safe_load((REPO_ROOT / "configs/data_paths.yaml").read_text())
+    config["semantic_sources"] = original["semantic_sources"]
     historical = Path(config["semantic_sources"]["etl_v2_spec"])
     simulated_active = tmp_path / "active" / historical.name
     simulated_archive = tmp_path / "2026-08" / historical.name
     simulated_archive.parent.mkdir()
-    # Post-closeout durable state: the active queue no longer holds the spec,
-    # so the sealed bytes come from the month archive.
-    archived = Path(config["verification_surface"]["central_spec_archive"])
-    simulated_archive.write_bytes(archived.read_bytes())
+    simulated_archive.write_bytes(ARCHIVE.read_bytes())
     config_path = tmp_path / "data_paths.yaml"
     config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
 
@@ -173,23 +210,17 @@ def test_post_archive_simulation_keeps_all_four_checks_green(
         {field: str(row[field]) for field in semantic_fields} for row in regenerated
     ] == [{field: row[field] for field in semantic_fields} for row in tracked]
 
-    schema_rows = generate_schema_v11.read_dictionary(
-        Path(config["dictionary"]["columns_v11"])
+    # Keep the original source-only constants independent of synthetic pins.
+    keyed = {(row["target_table"], row["source_column"]): row for row in tracked}
+    assert keyed["lss_overdensity", "id"]["description_text"] == (
+        "[3/780605] Source identifier (matches POINTS.id)"
     )
-    generate_schema_v11.write_or_check(
-        schema_rows,
-        Path(config["dictionary"]["schema_v11_sql"]),
-        check=True,
+    assert keyed["galight_morph", "rearc_f115w_sersic"]["description_source_sha256"] == (
+        "f4d369c1f3c093dc5990895ac7f95ceecead318339e9fe1b8b823fb51675f0bc"
     )
-    conformance_rows = generate_conformance_v11._read_dictionary(
-        Path(config["dictionary"]["columns_v11"])
-    )
-    generate_conformance_v11.write_or_check(
-        conformance_rows,
-        Path(config["dictionary"]["conformance_cases_v11"]),
-        check=True,
-    )
-
+    _check_generated_contracts(config)
+    config["semantic_sources"] = yaml.safe_load(CONFIG_PATH.read_text())["semantic_sources"]
+    config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     monkeypatch.setattr(
         module,
         "select_central_spec_read_path",
