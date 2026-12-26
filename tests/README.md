@@ -3,8 +3,8 @@
 title: "Repository Test Suites"
 description: "Discriminating tests for v1.1 provenance and ETL structural contracts"
 author: "VintageDon (https://github.com/vintagedon/)"
-date: "2026-08-17"
-version: "4.0"
+date: "2026-12-26"
+version: "4.1"
 status: "Active"
 tags:
   - type: directory-readme
@@ -17,6 +17,75 @@ related_documents:
 -->
 
 # Repository Test Suites
+
+## Astro Infra 01 baseline
+
+A full clone of `9a34610` with the project environment and no access to
+the original checkout, external archive, source trees or network returned
+37 failures and eight setup errors. Nine additional tests skipped for their
+pre-existing PostgreSQL administrator prerequisite.
+
+- The older review reported 35 failures and eight errors. Hiding the original
+  checkout also breaks both profile tests below. The older log summary gives
+  no complete list of test names, so exact historical attribution is uncertain.
+- The current run reproduces failures in the manifest, seal, surface,
+  dictionary, semantic and reconciliation modules. It adds the profile reader.
+  Tension, hazard and spec-z regression modules have no failures in this
+  environment. The hazard module still has its three administrator skips.
+- The T_A replay suite passes when the old tree is hidden. A separate
+  synthetic check recreates the false failure when old and current inputs both
+  exist but only the current checkout matches the saved digest.
+
+The table lists every failing or erroring node. Combine the test module
+with its name to select it with pytest.
+
+| Module | Test | Original outcome | Class | Cause |
+|---|---|---|---|---|
+| `test_build_data_manifest.py` | `test_production_full_verifier` | failed | integrity | Both source roots are absent. The verifier checks their exact manifest. |
+| `test_build_data_manifest.py` | `test_sed_digest_sidecar_reproduces_from_full_listing` | failed | integrity | The repository lacks the SED sidecar and external listing. |
+| `test_dictionary_seal.py` | `test_fast_seal_cli_accepts_the_tracked_dictionary` | failed | path | The configured seal input sits outside the new Git checkout. |
+| `test_dictionary_seal.py` | `test_git_ignore_exception_remains_narrow` | failed | path | The configured seal input sits outside the new Git checkout. |
+| `test_generate_verification_surface_v11.py` | `test_build_findings_covers_nine_verification_and_five_deferred_questions` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_candidate_rendering_keeps_denominator_and_future_review_wording` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[candidate_delete]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[candidate_duplicate]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[candidate_field]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[candidate_reorder]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[flag_add]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[flag_delete]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[flag_redistribute]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[flag_reorder]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[gap_delete]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[gap_duplicate]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[gap_field]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[gap_reorder]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[provenance_delete]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[provenance_duplicate]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[provenance_field]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_reject_delete_duplicate_reorder_or_mutation[provenance_reorder]` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_complete_appendices_validate_exact_order_and_counts` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_cross_artifact_conformance_and_manifest_boundaries_reject_drift` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_dictionary_evidence_has_exact_distributions_and_appendices` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_exact_evidence_paths_resolve_under_repository` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_post_archive_simulation_keeps_all_four_checks_green` | failed | integrity | Regenerating every semantic field requires live headers and source notes. |
+| `test_generate_verification_surface_v11.py` | `test_renderer_has_complete_markers_sources_and_blank_decisions` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_run_generation_is_offline_and_returns_allowlisted_counts` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_generate_verification_surface_v11.py` | `test_worklog_evidence_extracts_unique_numeric_anchors` | failed | path | A configured path names the original checkout. The sealed spec also needs a clone-local read. |
+| `test_load_dictionary.py` | `test_cli_writes_configured_csv_without_contextual_id_rename` | failed | logic | The loader opens missing FITS files to exercise header handling, field counts or CSV output. |
+| `test_load_dictionary.py` | `test_default_check_reproduces_tracked_dictionary_byte_identical` | failed | integrity | Reproducing every profile byte requires the original catalogue and descriptions. |
+| `test_load_dictionary.py` | `test_live_dictionary_uses_exact_declared_target_table_set` | failed | logic | The loader opens missing FITS files to exercise header handling, field counts or CSV output. |
+| `test_load_dictionary.py` | `test_live_inventory_reconciles_every_source_field_and_metadata_row` | failed | logic | The loader opens missing FITS files to exercise header handling, field counts or CSV output. |
+| `test_load_dictionary_semantics.py` | `test_csv_schema_is_fixed_and_contains_no_embedded_newlines` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_galight_expansion_is_exact_and_asymmetric` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_lss_units_cite_units_column_separately_from_descriptions` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_metadata_and_undocumented_rows_follow_frozen_precedence` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_semantic_statuses_and_provenance_are_complete` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_undocumented_and_project_derived_mutations_halt_validation` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_units_and_semantic_notes_use_independent_evidence_fields` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_load_dictionary_semantics.py` | `test_verified_descriptions_equal_independently_canonicalized_source_blocks` | error | logic | The shared semantic fixture opens missing FITS files before parsing and validation. |
+| `test_profile_values.py` | `test_candidate_report_is_generated_from_every_dictionary_observation` | failed | path | The profile reader opens the dictionary in the historical checkout. |
+| `test_profile_values.py` | `test_tracked_dictionary_has_complete_gate_33_profiles` | failed | path | The profile reader opens the dictionary in the historical checkout. |
+| `test_reconcile_values_v11.py` | `test_settings_resolve_all_reconciliation_paths_and_positive_bounds` | failed | logic | Validating the settings expects a pre-existing task directory. |
 
 ## T_A v2 design contract
 
