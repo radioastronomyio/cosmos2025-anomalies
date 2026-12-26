@@ -25,7 +25,7 @@ required integration check.
 P2R-02d additions: one further mutation asserts that a `cigale-seds/` row
 in the manifest fails with the out-of-boundary diagnostic, and one
 production test recomputes the SED aggregate digest from the NVMe full
-listing and compares it to the tracked sidecar. Together they keep the
+listing and compares it to the local sidecar. Together they keep the
 exclusion honest in both directions: the subtree may not creep back into
 the per-file pin, and the aggregate that replaced it must reproduce.
 """
@@ -335,9 +335,10 @@ def test_production_csv_structure():
     assert len(keys) == len(data), "duplicate (root, relative_path) keys"
 
 
+@pytest.mark.local_inputs("The SED digest needs the untracked aggregate sidecar and full external listing.")
 def test_sed_digest_sidecar_reproduces_from_full_listing():
     """Recompute the aggregate from the NVMe full listing and compare it to the
-    tracked sidecar. This is what makes the digest a pin rather than an
+    local sidecar. This is what makes the digest a pin rather than an
     assertion: the per-file rows still exist and still hash to the recorded
     value."""
     with open(SED_DIGEST_CSV, newline="") as handle:
@@ -345,9 +346,12 @@ def test_sed_digest_sidecar_reproduces_from_full_listing():
     assert len(rows) == 1, "digest sidecar carries exactly one row"
     pin = rows[0]
 
+    _verify_sed_listing(pin)
+
+
+def _verify_sed_listing(pin):
     full = Path(pin["full_listing_path"])
-    if not full.exists():
-        pytest.skip(f"full listing not present at {full}")
+    assert full.is_file(), f"full listing missing from local installation at {full}"
 
     raw = full.read_bytes()
     assert hashlib.sha256(raw).hexdigest() == pin["full_listing_sha256"], (
@@ -365,6 +369,28 @@ def test_sed_digest_sidecar_reproduces_from_full_listing():
     assert digest == pin["rows_sha256"]
 
 
+@pytest.mark.parametrize("changed", ["full_listing_sha256", "rows_sha256", "total_bytes", "file_count"])
+def test_toy_listing_requires_each_aggregate_property(tmp_path, changed):
+    """Check the full hash and the ordered CRLF aggregate independently."""
+    listing = tmp_path / "toy.csv"
+    header = b"root,relative_path,sha256,bytes,mtime_utc\r\n"
+    first = b"toy,cigale-seds/a,aa,7,toy\r\n"
+    second = b"toy,cigale-seds/b,bb,8,toy\r\n"
+    raw = header + second + b"toy,other,cc,1,toy\r\n" + first
+    listing.write_bytes(raw)
+    pin = {
+        "full_listing_path": str(listing),
+        "full_listing_sha256": hashlib.sha256(raw).hexdigest(),
+        "rows_sha256": hashlib.sha256(first + second).hexdigest(),
+        "total_bytes": "15",
+        "file_count": "2",
+    }
+    _verify_sed_listing(pin)
+    with pytest.raises(AssertionError):
+        _verify_sed_listing({**pin, changed: "0"})
+
+
+@pytest.mark.local_inputs("Manifest checks require both local source trees and their original hashes.")
 def test_production_full_verifier():
     """Required integration check: read-only verify over both production roots."""
     result = subprocess.run(

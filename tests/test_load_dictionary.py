@@ -161,11 +161,9 @@ def test_overlength_identifier_fails_with_length_diagnostic() -> None:
 # =============================================================================
 
 
-def test_live_dictionary_uses_exact_declared_target_table_set() -> None:
+def test_live_dictionary_uses_exact_declared_target_table_set(toy_dictionary) -> None:
     """A source-like table alias must not replace a declared mirror table."""
-    rows, _ = load_dictionary.build_dictionary(
-        REPO_ROOT / "configs" / "data_paths.yaml"
-    )
+    rows, _ = toy_dictionary
     assert {str(row["target_table"]) for row in rows} == {
         "photometry_primary",
         "photometry_aper",
@@ -182,11 +180,11 @@ def test_live_dictionary_uses_exact_declared_target_table_set() -> None:
     }
 
 
-def test_live_inventory_reconciles_every_source_field_and_metadata_row() -> None:
+def test_live_inventory_reconciles_every_source_field_and_metadata_row(toy_dictionary) -> None:
     """Dropping any configured source table or metadata row changes literals."""
     builder = getattr(load_dictionary, "build_dictionary", None)
     assert callable(builder), "load dictionary must expose its live builder"
-    rows, evidence = builder(REPO_ROOT / "configs" / "data_paths.yaml")
+    rows, evidence = toy_dictionary
 
     assert evidence["native_counts"] == {
         "photometry_primary": 287,
@@ -214,28 +212,20 @@ def test_live_inventory_reconciles_every_source_field_and_metadata_row() -> None
     assert len(rows) == 1_448
 
 
-def test_cli_writes_configured_csv_without_contextual_id_rename(tmp_path: Path) -> None:
+def test_cli_writes_configured_csv_without_contextual_id_rename(
+    tmp_path: Path, toy_config, monkeypatch, capsys
+) -> None:
     """The CLI must use configured output and retain Toni ID as target id."""
-    config = yaml.safe_load((REPO_ROOT / "configs" / "data_paths.yaml").read_text())
+    config = yaml.safe_load(toy_config.read_text())
     output = tmp_path / "columns-v11.csv"
     config["dictionary"] = {"columns_v11": str(output)}
     config_path = tmp_path / "data_paths.yaml"
     config_path.write_text(yaml.safe_dump(config, sort_keys=False))
 
-    result = subprocess.run(
-        [
-            sys.executable,
-            str(REPO_ROOT / "src" / "etl" / "load_dictionary.py"),
-            "--config",
-            str(config_path),
-            "--semantic-only",
-        ],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "dictionary rows: 1448" in result.stdout
+    # Invoke the same entry point with toy-only semantic digest pins.
+    monkeypatch.setattr(sys, "argv", ["load_dictionary.py", "--config", str(config_path), "--semantic-only"])
+    load_dictionary.main()
+    assert "dictionary rows: 1448" in capsys.readouterr().out
     with output.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == 1_448
@@ -247,12 +237,21 @@ def test_cli_writes_configured_csv_without_contextual_id_rename(tmp_path: Path) 
     assert [row["target_identifier"] for row in toni_id] == ["id"]
 
 
-def test_default_check_reproduces_tracked_dictionary_byte_identical() -> None:
+@pytest.mark.local_inputs("Byte-identical full profiles require original catalogue values and source notes.")
+def test_default_check_reproduces_tracked_dictionary_byte_identical(
+    tmp_path: Path, clone_config: Path
+) -> None:
     """Source/header or serialization drift must fail the repository check."""
+    config = yaml.safe_load(clone_config.read_text())
+    original = yaml.safe_load((REPO_ROOT / "configs/data_paths.yaml").read_text())
+    config["semantic_sources"] = original["semantic_sources"]
+    live_config = tmp_path / "live.yaml"
+    live_config.write_text(yaml.safe_dump(config))
     result = subprocess.run(
         [
             sys.executable,
             str(REPO_ROOT / "src" / "etl" / "load_dictionary.py"),
+            "--config", str(live_config),
             "--check",
         ],
         cwd=REPO_ROOT,

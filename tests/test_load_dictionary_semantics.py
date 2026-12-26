@@ -12,7 +12,7 @@ Description
 Gate 3.2 tests for canonical source descriptions, exact provenance,
 asymmetric GALIGHT Table 1 expansion, metadata status, independently
 sourced units, and separation of project semantic notes from descriptions.
-The live source artifacts are opened read-only.
+Use toy headers and notes. The separate local tier checks the source data.
 
 Usage
 -----
@@ -145,12 +145,6 @@ def test_spec_hash_rejects_symlink_swap_after_candidate_selection(
         load_dictionary._semantic_source_context(config)
 
 
-@pytest.fixture(scope="module")
-def semantic_dictionary() -> tuple[list[dict[str, str | int]], dict[str, object]]:
-    """Build the live semantic dictionary once for focused assertions."""
-    return load_dictionary.build_dictionary(CONFIG_PATH)
-
-
 def one_row(
     rows: list[dict[str, str | int]], target_table: str, source_column: str
 ) -> dict[str, str | int]:
@@ -180,11 +174,12 @@ def test_description_canonicalization_collapses_every_whitespace_run() -> None:
 
 
 def test_verified_descriptions_equal_independently_canonicalized_source_blocks(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_config: Path,
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """A parser rewrite must not compose or paraphrase cited descriptions."""
-    rows, _ = semantic_dictionary
-    config = yaml.safe_load(CONFIG_PATH.read_text())
+    rows, _ = toy_dictionary
+    config = yaml.safe_load(toy_config.read_text())
     detailed_path = Path(config["semantic_sources"]["master_descriptions"])
     source_line = detailed_path.read_text().splitlines()[48]
     source_name, source_block = source_line.split("\t", 1)
@@ -195,18 +190,17 @@ def test_verified_descriptions_equal_independently_canonicalized_source_blocks(
     assert row["description_source_sha256"] == sha256_independently(detailed_path)
 
     lss = one_row(rows, "lss_overdensity", "id")
-    assert lss["description_text"] == (
-        "[3/780605] Source identifier (matches POINTS.id)"
-    )
+    assert lss["description_text"] == "Toy identifier over two lines"
     assert lss["description_locator"] == "OVERDENSITY, lines 92-93, Explanations"
 
 
 def test_lss_units_cite_units_column_separately_from_descriptions(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_config: Path,
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """Hatamnia degree units must cite Units, not Explanations."""
-    rows, _ = semantic_dictionary
-    config = yaml.safe_load(CONFIG_PATH.read_text())
+    rows, _ = toy_dictionary
+    config = yaml.safe_load(toy_config.read_text())
     source_path = Path(config["semantic_sources"]["lss_readme"])
     source_hash = sha256_independently(source_path)
     for source_column, line_number in (("RA", 94), ("Dec", 95)):
@@ -226,10 +220,10 @@ def test_lss_units_cite_units_column_separately_from_descriptions(
 
 
 def test_semantic_statuses_and_provenance_are_complete(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """Missing evidence or status drift must change literal audited counts."""
-    rows, evidence = semantic_dictionary
+    rows, evidence = toy_dictionary
     required_fields = {
         "description_text",
         "description_source",
@@ -269,10 +263,10 @@ def test_semantic_statuses_and_provenance_are_complete(
 
 
 def test_undocumented_and_project_derived_mutations_halt_validation(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """Names cannot become prose, and native rows cannot become metadata."""
-    rows, _ = semantic_dictionary
+    rows, _ = toy_dictionary
     validator = getattr(load_dictionary, "validate_semantics", None)
     assert callable(validator), "semantic builder must expose semantic validation"
 
@@ -294,10 +288,10 @@ def test_undocumented_and_project_derived_mutations_halt_validation(
 
 
 def test_metadata_and_undocumented_rows_follow_frozen_precedence(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """Exactly thirteen constructed rows, two E(B-V) gaps, and Toni gaps remain."""
-    rows, _ = semantic_dictionary
+    rows, _ = toy_dictionary
     metadata = [row for row in rows if row["description_status"] == "project_derived"]
     assert Counter(str(row["column_origin"]) for row in metadata) == {
         "source_row_metadata": 7,
@@ -331,10 +325,11 @@ def test_metadata_and_undocumented_rows_follow_frozen_precedence(
 
 
 def test_galight_expansion_is_exact_and_asymmetric(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_config: Path,
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """The live 204-row pattern set must reject a 208-row symmetric mutation."""
-    rows, evidence = semantic_dictionary
+    rows, evidence = toy_dictionary
     galight = [
         row
         for row in rows
@@ -374,9 +369,8 @@ def test_galight_expansion_is_exact_and_asymmetric(
     assert "arXiv:2606.14869v1" in str(sample["description_source"])
     assert "pattern=rearc_xxx_sersic" in str(sample["description_locator"])
     assert "filter=F115W" in str(sample["description_locator"])
-    assert sample["description_source_sha256"] == (
-        "f4d369c1f3c093dc5990895ac7f95ceecead318339e9fe1b8b823fb51675f0bc"
-    )
+    source = yaml.safe_load(toy_config.read_text())["semantic_sources"]["yang_v1_pdf"]
+    assert sample["description_source_sha256"] == sha256_independently(Path(source))
 
     symmetric = deepcopy(rows)
     for filter_name in ("f115w", "f150w", "f277w", "f444w"):
@@ -411,10 +405,10 @@ def test_galight_expansion_is_exact_and_asymmetric(
 
 
 def test_units_and_semantic_notes_use_independent_evidence_fields(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """Unit and parameter-space facts must not be inferred or concatenated."""
-    rows, evidence = semantic_dictionary
+    rows, evidence = toy_dictionary
     assert one_row(rows, "photometry_primary", "flux_auto_hst-f814w")["unit"] == (
         "microJy"
     )
@@ -490,10 +484,10 @@ def test_units_and_semantic_notes_use_independent_evidence_fields(
 
 
 def test_csv_schema_is_fixed_and_contains_no_embedded_newlines(
-    semantic_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
+    toy_dictionary: tuple[list[dict[str, str | int]], dict[str, object]],
 ) -> None:
     """Semantic enrichment must preserve a rectangular line-oriented CSV."""
-    rows, _ = semantic_dictionary
+    rows, _ = toy_dictionary
     expected_header = [
         "source_family",
         "source_file",

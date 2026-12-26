@@ -363,7 +363,7 @@ def test_sample_plan_uses_shared_master_and_separate_table_seeds(
     assert supplement_plan.ordinals == (2, 4, 8)
 
 
-def test_settings_resolve_all_reconciliation_paths_and_positive_bounds() -> None:
+def test_settings_resolve_all_reconciliation_paths_and_positive_bounds(toy_settings: Path) -> None:
     """Hardcoded evidence paths or unbounded sample/query sizes must fail."""
     module = _module()
     environment = {
@@ -374,13 +374,13 @@ def test_settings_resolve_all_reconciliation_paths_and_positive_bounds() -> None
     }
 
     settings = module.resolve_settings(
-        REPO_ROOT / "configs" / "data_paths.yaml", environment
+        toy_settings, environment
     )
 
     assert settings.base.target_database == "cosmos2025_v11"
-    assert settings.cases_path == REPO_ROOT / "src/etl/conformance_cases_v11.py"
+    assert settings.cases_path == toy_settings.parent / "src/etl/conformance_cases_v11.py"
     assert settings.mismatch_ledger_path == (
-        REPO_ROOT
+        toy_settings.parent
         / ".superpowers/sdd/2026-08-16-cosmos2025-spec-p2r-03-etl-v2-mirror"
         / "gate-3-11-mismatches.jsonl"
     )

@@ -496,10 +496,10 @@ def test_profile_validator_rejects_vector_flattening_and_candidate_drift() -> No
         profiler.validate_profile_row(wrong_nan_summary)
 
 
-def test_tracked_dictionary_has_complete_gate_33_profiles() -> None:
+def test_tracked_dictionary_has_complete_gate_33_profiles(clone_config: Path) -> None:
     """Missing native profiles, metadata invention, or ragged CSV must fail."""
     profiler = profiling_module()
-    rows = profiler.read_tracked_dictionary()
+    rows = profiler.read_tracked_dictionary(clone_config)
     dictionary_path = REPO_ROOT / "data" / "dictionary" / "columns-v11.csv"
     raw_records = list(csv.reader(dictionary_path.read_text().splitlines()))
 
@@ -542,10 +542,10 @@ def test_direct_profiler_cli_resolves_repository_imports() -> None:
     assert "--check" in result.stdout
 
 
-def test_candidate_report_is_generated_from_every_dictionary_observation() -> None:
+def test_candidate_report_is_generated_from_every_dictionary_observation(clone_config: Path) -> None:
     """Omitted candidates or collapsed null states must change report output."""
     profiler = profiling_module()
-    rows = profiler.read_tracked_dictionary()
+    rows = profiler.read_tracked_dictionary(clone_config)
     evidence = profiler.validate_profiled_rows(rows)
 
     report = profiler.render_candidate_report(rows, evidence)
