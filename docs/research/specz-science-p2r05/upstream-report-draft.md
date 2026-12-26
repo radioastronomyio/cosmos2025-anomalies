@@ -7,10 +7,8 @@ date: "2026-10-05"
 version: "1.2"
 status: "Draft - Local and Unsent; Transmission Authorized, Channel Pending"
 tags:
-  - type: research
-  - domain: astronomy
-  - domain: cosmos-web
-  - domain: data-engineering
+  - type: report
+  - domain: [astronomy, cosmos-web, data-engineering]
 related_documents:
   - "[Spec-z Linkage Evidence](../specz-linkage-evidence.md)"
   - "[P2R-05 Review](review.md)"

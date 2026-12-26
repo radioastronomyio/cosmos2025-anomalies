@@ -1,3 +1,11 @@
+<!--
+---
+title: "Operator Interactions (P2R-05 Run)"
+tags:
+  - type: reference
+  - domain: spectroscopy
+---
+-->
 # Operator Interactions (P2R-05 Run)
 
 Durable record of operator decisions conveyed during this run, per the

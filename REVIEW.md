@@ -1,3 +1,11 @@
+<!--
+---
+title: "REVIEW.md"
+tags:
+  - type: review
+  - domain: repository-audit
+---
+-->
 # REVIEW.md
 
 Repository review policy for `cosmos2025-anomalies`. This project mirrors the COSMOS-Web DR1.1 photometric catalog into PostgreSQL and computes cross-code SED-fitting tension metrics over it. Scientific correctness and provenance integrity outrank everything else here, including style and convention.

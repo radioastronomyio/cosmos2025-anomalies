@@ -1,3 +1,11 @@
+<!--
+---
+title: "spec/2026-09 \u2014 September 2026 Completed Spec Archive"
+tags:
+  - type: directory-readme
+  - domain: documentation
+---
+-->
 # spec/2026-09 — September 2026 Completed Spec Archive
 
 Byte-identical repository copies of specs completed and archived from the

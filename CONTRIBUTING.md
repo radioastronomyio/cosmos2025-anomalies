@@ -1,3 +1,11 @@
+<!--
+---
+title: "Contributing to Docker Compose Cookbook"
+tags:
+  - type: guide
+  - domain: documentation
+---
+-->
 # Contributing to Docker Compose Cookbook
 
 First off, thank you for considering contributing to the Docker Compose Cookbook! It's people like you that make this project such a great resource for the community.

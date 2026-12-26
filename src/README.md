@@ -36,3 +36,7 @@ Python source code for the COSMOS2025 anomaly detection pipeline, organized by p
 | [Repository Root](../README.md) | Parent directory |
 | [AGENTS.md](../AGENTS.md) | Agent instructions and project context |
 | [configs/](../configs/) | Configuration files consumed by source code |
+
+## Directory guide
+
+[Inspection](inspection/README.md)

@@ -55,3 +55,7 @@ Run from `/opt/agents/repos/cosmos2025-anomalies`. The script is idempotent: it 
 | [src/](../) | Parent directory |
 | [etl/](../etl/) | Phase 1 FITS-to-PostgreSQL pipeline that populates the source catalog tables |
 | [docs/phase2-tension-diagnostic-report.md](../../docs/phase2-tension-diagnostic-report.md) | Generated diagnostic report |
+
+## Directory guide
+
+[Spectroscopic associations](specz_science/README.md)
